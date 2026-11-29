@@ -17,13 +17,17 @@ import {
     saveResults,
     viewFromSearch,
 } from './challenges'
+import { Button } from './components/Button'
+import { Surface } from './components/Surface'
 import type { ChallengeView } from './challenges'
 import { Compendium } from './Compendium'
 import { FRESH_COMPENDIUM, compendiumQuery, compendiumViewFromSearch } from './compendiumView'
 import type { CompendiumView } from './compendiumView'
 import { editorQuery } from './custom'
+import { RESOURCE_ORDER } from './displayOrder'
 import { AboutDialog, LoadResultsDialog, LoadRunDialog, LogDialog, PilesDialog, RunDialog, SettingsDialog, SummaryDialog } from './Dialogs'
 import type { PasteFeedback } from './Dialogs'
+import { Backdrop } from './Backdrop'
 import { GeneratorScreen } from './GeneratorScreen'
 import { Glyph } from './Glyph'
 import { ChallengeScreen } from './ChallengeScreen'
@@ -61,11 +65,8 @@ export interface AppProps {
 }
 
 /** The session the view draws. It can trail the latest one while an animation plays. */
-const PREVIEW_RESOURCES = [
-    { key: 'gold', symbol: '●' },
-    { key: 'power', symbol: '⚔' },
-    { key: 'hearts', symbol: '♥' },
-] as const
+const RESOURCE_SYMBOL = { gold: '●', power: '⚔', hearts: '♥' } as const
+const PREVIEW_RESOURCES = RESOURCE_ORDER.map((key) => ({ key, symbol: RESOURCE_SYMBOL[key] }))
 
 const NOTHING_IN_HAND: HandPreview = { gold: 0, power: 0, hearts: 0, atLeast: { gold: false, power: false, hearts: false } }
 
@@ -410,6 +411,7 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
     if (screen === 'home') {
         return (
             <div ref={rootRef} class="app">
+                <Backdrop scene="home" />
                 <Home
                     canResume={started}
                     onResume={resume}
@@ -427,6 +429,7 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
     if (screen === 'challenges') {
         return (
             <div ref={rootRef} class="app">
+                <Backdrop scene="pick" />
                 <ChallengeScreen
                     challenges={challenges}
                     results={results}
@@ -445,6 +448,7 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
     if (screen === 'compendium') {
         return (
             <div ref={rootRef} class="app">
+                <Backdrop scene="lore" />
                 <Compendium
                     view={compendiumView}
                     skin={skin}
@@ -461,6 +465,7 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
     if (screen === 'standard') {
         return (
             <div ref={rootRef} class="app">
+                <Backdrop scene="pick" />
                 <StandardScreen results={results} replaces={started} onPick={startNew} onBack={leaveEditor} />
                 {dialogs}
             </div>
@@ -470,6 +475,7 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
     if (screen === 'custom') {
         return (
             <div ref={rootRef} class="app">
+                <Backdrop scene="forge" />
                 <GeneratorScreen
                     key={editor.key}
                     initial={editor.def}
@@ -484,16 +490,16 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
 
     return (
         <div ref={rootRef} class="app" data-anim={settings.anim} style={{ '--loop-time': loopTimeFactor(settings.anim) }}>
+            <Backdrop scene="play" />
             <main>
                 <header>
-                    <button type="button" class="b alt" onClick={goHome} title="Back to the menu. The run stays in memory.">
+                    <Button variant="secondary" onClick={goHome} title="Back to the menu. The run stays in memory.">
                         <Glyph name="back" />
                         Home
-                    </button>
-                    <button
-                        type="button"
-                        class="b alt mode"
-                        style={{ '--accent': look.accent }}
+                    </Button>
+                    <Button
+                        variant="mode"
+                        accent={look.accent}
                         onClick={() => setDialog('run')}
                         aria-haspopup="dialog"
                         title="Mode, goal, seed and settings of this run"
@@ -501,7 +507,7 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
                         <Glyph name={look.icon} />
                         {look.name}
                         <Glyph name="info" />
-                    </button>
+                    </Button>
                 </header>
                 <Stats
                     state={{ ...state, ...store.getHolds() }}
@@ -526,42 +532,37 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
                 <div class="bar">
                     {replay ? (
                         replay.done < replay.total ? (
-                            <button
-                                type="button"
-                                class="b alt hold"
+                            <Button
+                                variant="secondary"
+                                class="hold"
                                 title="Hold to keep going."
                                 {...holdNext.pointerProps}
                                 onClick={holdNext.onClickOnce(() => store.replayNext())}
                             >
                                 Next move {replay.done + 1}/{replay.total}
-                            </button>
+                            </Button>
                         ) : (
                             <span class="rules">Replay complete · {replay.total} moves</span>
                         )
                     ) : null}
                     {playOn ? (
-                        <button type="button" class="b" title={unrecordedNote(state) ?? undefined} onClick={playOn}>
+                        <Button title={unrecordedNote(state) ?? undefined} onClick={playOn}>
                             Keep playing to turn {continueTarget(state)}
-                        </button>
+                        </Button>
                     ) : null}
                     {finished ? (
-                        <button type="button" class={playOn ? 'b alt' : 'b'} onClick={() => setDialog('summary')}>
+                        <Button variant={playOn ? 'secondary' : 'primary'} onClick={() => setDialog('summary')}>
                             Run summary
-                        </button>
+                        </Button>
                     ) : null}
                     {replay || finished ? null : (
                         <>
-                            <button
-                                type="button"
-                                class="b"
-                                disabled={!playing || state.pendingExile > 0}
-                                onClick={() => dispatch({ type: 'endTurn' })}
-                            >
+                            <Button disabled={!playing || state.pendingExile > 0} onClick={() => dispatch({ type: 'endTurn' })}>
                                 End turn
-                            </button>
-                            <button
-                                type="button"
-                                class="b alt autoplay"
+                            </Button>
+                            <Button
+                                variant="secondary"
+                                class="autoplay"
                                 disabled={!autoKind}
                                 title={
                                     autoKind === 'rest'
@@ -571,22 +572,21 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
                                 onClick={autoplay}
                             >
                                 {autoKind === 'rest' ? 'Play rest' : 'Play simple'}
-                            </button>
-                            <button
-                                type="button"
-                                class="b alt"
+                            </Button>
+                            <Button
+                                variant="secondary"
                                 disabled={!playing || state.pendingExile > 0 || state.flushes < 1}
                                 title="Replaces the four left cards of the river; the card at the Gate stays."
                                 onClick={() => dispatch({ type: 'flush' })}
                             >
                                 Flush
-                            </button>
+                            </Button>
                         </>
                     )}
                     {finished ? null : (
-                        <button
-                            type="button"
-                            class="b alt hold"
+                        <Button
+                            variant="secondary"
+                            class="hold"
                             disabled={!store.canUndo()}
                             title={
                                 replay
@@ -597,12 +597,12 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
                             onClick={holdUndo.onClickOnce(store.undo)}
                         >
                             Undo
-                        </button>
+                        </Button>
                     )}
                     {replay ? (
-                        <button type="button" class="b" title="Stop the replay here and play on yourself." onClick={store.takeOverReplay}>
+                        <Button title="Stop the replay here and play on yourself." onClick={store.takeOverReplay}>
                             Take over
-                        </button>
+                        </Button>
                     ) : null}
                 </div>
 
@@ -618,26 +618,26 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
                             </span>
                         ))}
                     </span>
-                    <button
-                        type="button"
-                        class="b alt hand-tool"
+                    <Button
+                        variant="secondary"
+                        class="hand-tool"
                         aria-label={`Hand sorted by ${currentSort.name}. Sort by ${nextSort.name}.`}
                         title={`Sorted by ${currentSort.name}. Click to sort by ${nextSort.name}.`}
                         onClick={() => rearrangeHand(() => setHandSort(nextHandSort(handSort)))}
                     >
                         <Glyph name="sort" />
                         <sub>{currentSort.letter}</sub>
-                    </button>
-                    <button
-                        type="button"
-                        class="b alt hand-tool"
-                        aria-pressed={hidePlayed}
+                    </Button>
+                    <Button
+                        variant="secondary"
+                        class="hand-tool"
+                        selected={hidePlayed}
                         aria-label={hidePlayed ? 'Show played cards' : 'Hide played cards'}
                         title={hidePlayed ? 'Played cards are hidden. Click to show them.' : 'Click to hide the cards you have played.'}
                         onClick={() => rearrangeHand(() => setHidePlayed(!hidePlayed))}
                     >
                         <Glyph name={hidePlayed ? 'eye-off' : 'eye'} />
-                    </button>
+                    </Button>
                 </div>
                 <div class={`cards hand${n >= 10 ? ' large' : ''}`} data-zone="hand" style={{ '--k': overlap }}>
                     {shownHand.map((card, i) => (
@@ -648,7 +648,7 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
                 </div>
 
                 <div class="msg-row">
-                    <div
+                    <Surface
                         id="msg"
                         class={`msg${state.pendingExile ? ' warn' : ''}${settings.anim === 'off' ? ' calm' : ''}`}
                         title="Click for the full log"
@@ -657,7 +657,7 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
                         aria-haspopup="dialog"
                         aria-label={label}
                         onClick={() => setDialog('log')}
-                        onKeyDown={(e) => {
+                        onKeyDown={(e: KeyboardEvent) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                                 e.preventDefault()
                                 setDialog('log')
@@ -665,12 +665,8 @@ export function App({ store, storage, initial, started: startedAtOpen = initial 
                         }}
                     >
                         <Rich text={text} />
-                    </div>
-                    {state.pendingExile ? (
-                        <button type="button" class="b" onClick={() => dispatch({ type: 'skipExile' })}>
-                            Skip exile
-                        </button>
-                    ) : null}
+                    </Surface>
+                    {state.pendingExile ? <Button onClick={() => dispatch({ type: 'skipExile' })}>Skip exile</Button> : null}
                 </div>
                 <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
                     {spoken(text)}

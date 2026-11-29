@@ -1,0 +1,40 @@
+/* Checkbox and Radio (components/Checkbox.tsx, Radio.tsx): the same square, a fill and no border. Set is the chosen fill with a centred tick. */
+.choice {
+    appearance: none;
+    flex: none;
+    position: relative;
+    box-sizing: border-box;
+    width: var(--control-size);
+    height: var(--control-size);
+    margin: 0;
+    border-radius: var(--r-s);
+    background: var(--control-off);
+    cursor: pointer;
+}
+.choice::before {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    background: var(--on-chosen);
+    mask: url('../glyphs/check.svg') center / contain no-repeat;
+    scale: 0;
+    transition: scale 0.1s ease;
+}
+.choice:is(:checked, .on) {
+    background: var(--chosen);
+}
+.choice:is(:checked, .on)::before {
+    scale: 1;
+}
+.choice:disabled {
+    cursor: not-allowed;
+}
+/* A choice in the generator's picks is dimmed together with its label (see .pick:has(:disabled)), so only a standalone one dims here. */
+.choice:disabled:not(.pick .choice) {
+    opacity: var(--off);
+}
+@media (prefers-reduced-motion: reduce) {
+    .choice::before {
+        transition: none;
+    }
+}

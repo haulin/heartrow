@@ -1,7 +1,11 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { GOALS } from '../../core'
 import type { ModeConfig } from '../../core'
-import { resultOf, selectedGoal } from './challenges'
+import { Button } from './components/Button'
+import { Dot } from './components/Dot'
+import { Radio } from './components/Radio'
+import { Surface } from './components/Surface'
+import { levelClass, resultOf, selectedGoal } from './challenges'
 import type { Challenge, ChallengeView, Result, Results } from './challenges'
 import { Glyph } from './Glyph'
 import { Rich } from './Rich'
@@ -13,6 +17,9 @@ const SCROLL_STOP_MS = 120
 
 /** A mouse press that moves less than this is still a click. */
 const CLICK_SLOP_PX = 5
+
+/** A player who asks for less motion gets a jump instead of a glide. */
+const scrollBehavior = (): ScrollBehavior => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
 
 /** One star per goal, filled when won. */
 function Stars({ challenge, results }: { challenge: Challenge; results: Results }) {
@@ -65,7 +72,7 @@ function Cards({
 
     useEffect(() => {
         const el = ref.current
-        if (el && nearest(el) !== index) el.scrollTo?.({ left: index * stepOf(el), behavior: 'smooth' })
+        if (el && nearest(el) !== index) el.scrollTo?.({ left: index * stepOf(el), behavior: scrollBehavior() })
     }, [index])
 
     useEffect(() => () => clearTimeout(stopTimer.current), [])
@@ -102,7 +109,7 @@ function Cards({
         drag.current = null
         // Snapping back on makes the browser settle on the nearest card. The scroll is the fallback for one that does not.
         el.style.scrollSnapType = ''
-        el.scrollTo?.({ left: nearest(el) * stepOf(el), behavior: 'smooth' })
+        el.scrollTo?.({ left: nearest(el) * stepOf(el), behavior: scrollBehavior() })
     }
 
     const onScroll = () => {
@@ -125,7 +132,15 @@ function Cards({
             onClick={onClick}
         >
             {challenges.map((c) => (
-                <div class="slide" key={c.id} aria-label={c.name} style={{ '--accent': c.accent }}>
+                <Surface
+                    class="slide"
+                    key={c.id}
+                    tint={{ color: 'var(--accent)', percent: 16 }}
+                    aria-label={c.name}
+                    data-a={c.shapes[0]}
+                    data-b={c.shapes[1]}
+                    style={{ '--accent': c.accent }}
+                >
                     <div class="slide-icon">
                         <Glyph name={c.icon} />
                     </div>
@@ -134,7 +149,7 @@ function Cards({
                         <Rich text={c.blurb} />
                     </p>
                     <Stars challenge={c} results={results} />
-                </div>
+                </Surface>
             ))}
         </div>
     )
@@ -145,29 +160,22 @@ function IconDots({ challenges, index, onJump }: { challenges: Challenge[]; inde
     return (
         <nav class="dots" aria-label="Challenges">
             {challenges.map((c, i) => (
-                <button
-                    key={c.id}
-                    type="button"
-                    class={`dot${i === index ? ' on' : ''}`}
-                    title={c.name}
-                    aria-label={c.name}
-                    aria-current={i === index}
-                    onClick={() => onJump(i)}
-                >
-                    <Glyph name={c.icon} />
-                </button>
+                <Dot key={c.id} icon={c.icon} label={c.name} selected={i === index} onClick={() => onJump(i)} />
             ))}
         </nav>
     )
 }
 
 function GoalRow({
+    goal,
     label,
     detail,
     result,
     selected,
     onSelect,
 }: {
+    /** The goal's index, which sets the tint. */
+    goal: number
     label: string
     detail: string
     result: Result | null
@@ -175,14 +183,15 @@ function GoalRow({
     onSelect: () => void
 }) {
     return (
-        <button
-            type="button"
-            class={`goalrow${selected ? ' on' : ''}${result?.won ? ' won' : ''}`}
+        <Button
+            variant="row"
+            tier={levelClass(goal)}
+            class={`goalrow${result?.won ? ' won' : ''}`}
             role="radio"
-            aria-checked={selected}
+            selected={selected}
             onClick={onSelect}
         >
-            <span class="radio" />
+            <Radio checked={selected} />
             <span class="goalrow-text">
                 <span class="goalrow-label">{label}</span>
                 <span class="goalrow-detail">
@@ -194,7 +203,7 @@ function GoalRow({
                     <ResultNote result={result} />
                 </span>
             ) : null}
-        </button>
+        </Button>
     )
 }
 
@@ -217,6 +226,7 @@ function GoalList({
             {GOALS.map((goal, index) => (
                 <GoalRow
                     key={goal.key}
+                    goal={index}
                     label={goal.name}
                     detail={goalLine(goal)}
                     result={challenge.tracked ? resultOf(results, challenge.id, index) : null}
@@ -225,7 +235,7 @@ function GoalList({
                 />
             ))}
             {challenge.tracked ? null : (
-                <button type="button" class="goalrow edit" onClick={onEdit}>
+                <Button variant="row" tier="plain" class="goalrow edit" onClick={onEdit}>
                     <span class="goalrow-text">
                         <span class="goalrow-label">Generator</span>
                         <span class="goalrow-detail">{challenge.mode(0).description}</span>
@@ -234,7 +244,7 @@ function GoalList({
                         Edit
                         <Glyph name="chevron" />
                     </span>
-                </button>
+                </Button>
             )}
         </div>
     )
@@ -261,10 +271,10 @@ export function ChallengeScreen({ challenges, results, replaces, onStart, onEdit
     return (
         <main class="challenges" style={{ '--accent': current.accent }}>
             <header>
-                <button type="button" class="b alt" onClick={onBack}>
+                <Button variant="secondary" onClick={onBack}>
                     <Glyph name="back" />
                     Back
-                </button>
+                </Button>
                 <h1>Challenges</h1>
             </header>
             <Cards challenges={challenges} results={results} index={view.index} onIndex={(index) => onView({ ...view, index })} />
@@ -276,9 +286,9 @@ export function ChallengeScreen({ challenges, results, replaces, onStart, onEdit
                 onSelect={(goal) => onView({ ...view, picked: { ...view.picked, [current.id]: goal } })}
                 onEdit={onEdit}
             />
-            <button type="button" class="b start" onClick={() => onStart(current.mode(selected))}>
+            <Button class="start" onClick={() => onStart(current.mode(selected))}>
                 Start {current.name} · {GOALS[selected]!.name}
-            </button>
+            </Button>
             {replaces ? <p class="replaces">Starting replaces the run in progress.</p> : null}
         </main>
     )

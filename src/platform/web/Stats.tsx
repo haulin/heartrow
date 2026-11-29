@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import type { GameState } from '../../core'
 import { Rich } from './Rich'
+import { Surface, type SurfaceTint } from './components/Surface'
 
 const PIPS = [
     ['moss', '--moss'],
@@ -15,14 +16,18 @@ interface StatProps {
     /** Lets the animations find the box (`data-stat`). */
     id?: string
     cls?: string
+    tint?: SurfaceTint
     title?: string
     badge?: string
     children: ComponentChildren
 }
 
-function Stat({ label, id, cls = '', title, badge, children }: StatProps) {
+const HEART_TINT: SurfaceTint = { color: 'var(--heart)', percent: 22 }
+const RESOURCE_TINT: SurfaceTint = { color: 'currentColor', percent: 20 }
+
+function Stat({ label, id, cls = '', tint, title, badge, children }: StatProps) {
     return (
-        <div class={`stat ${cls}`} title={title} data-stat={id}>
+        <Surface class={`stat ${cls}`} tint={tint} title={title} data-stat={id}>
             {children}
             <small>{label}</small>
             {badge ? (
@@ -30,7 +35,7 @@ function Stat({ label, id, cls = '', title, badge, children }: StatProps) {
                     <Rich text={badge} />
                 </span>
             ) : null}
-        </div>
+        </Surface>
     )
 }
 
@@ -58,6 +63,7 @@ export function Stats({ state: s, onFlush, onPiles }: StatsProps) {
                 label="hearts"
                 id="hearts"
                 cls="h"
+                tint={HEART_TINT}
                 title={
                     long
                         ? 'High-score hearts. The run ends after the final turn.'
@@ -70,7 +76,8 @@ export function Stats({ state: s, onFlush, onPiles }: StatsProps) {
             <Stat
                 label="gold"
                 id="gold"
-                cls="g big"
+                cls="g"
+                tint={RESOURCE_TINT}
                 badge={reapBadge(s.reapGold)}
                 title={
                     s.reapGold
@@ -83,7 +90,8 @@ export function Stats({ state: s, onFlush, onPiles }: StatsProps) {
             <Stat
                 label="power"
                 id="power"
-                cls="p big"
+                cls="p"
+                tint={RESOURCE_TINT}
                 badge={reapBadge(s.reapPower)}
                 title={
                     s.reapPower
@@ -103,17 +111,19 @@ export function Stats({ state: s, onFlush, onPiles }: StatsProps) {
                 {s.enemyDiscount ? <span class="p">−{s.enemyDiscount}</span> : null}
                 {!s.recruitDiscount && !s.enemyDiscount ? '0' : null}
             </Stat>
-            <button
+            <Surface
+                as="button"
+                level="raised"
                 type="button"
                 class="stat"
                 data-stat="flushes"
                 onClick={onFlush}
                 title={`Replace the four left cards of the river. You gain one every ${s.config.flushEvery} turns and they stack.`}
-                aria-disabled={s.flushes < 1 ? 'true' : undefined}
+                disabled={s.flushes < 1}
             >
                 {s.flushes}
                 <small>flushes</small>
-            </button>
+            </Surface>
             <Stat label="types played" title="Moss, Ember and Tide cards played this turn. Some cards reward playing all three.">
                 <span class="pips">
                     {PIPS.map(([t, v]) => (
@@ -121,7 +131,9 @@ export function Stats({ state: s, onFlush, onPiles }: StatsProps) {
                     ))}
                 </span>
             </Stat>
-            <button
+            <Surface
+                as="button"
+                level="raised"
                 type="button"
                 class="stat"
                 data-stat="piles"
@@ -130,7 +142,7 @@ export function Stats({ state: s, onFlush, onPiles }: StatsProps) {
             >
                 <Rich text={`${s.deck.length} / ${s.discard.length} / ${s.exile.length}`} />
                 <small>draw / discard / exile</small>
-            </button>
+            </Surface>
         </div>
     )
 }

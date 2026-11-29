@@ -1,6 +1,7 @@
-import { GOALS, LONG_GOAL, standardRun } from '../../core'
+import { GOALS, standardRun } from '../../core'
 import type { ModeConfig } from '../../core'
-import { resultOf } from './challenges'
+import { Button } from './components/Button'
+import { levelClass, resultOf } from './challenges'
 import type { Results } from './challenges'
 import { Glyph } from './Glyph'
 import { ResultNote } from './ResultNote'
@@ -25,10 +26,10 @@ export function StandardScreen({
     return (
         <main class="levelpick">
             <header>
-                <button type="button" class="b alt" onClick={onBack}>
+                <Button variant="secondary" onClick={onBack}>
                     <Glyph name="back" />
                     Back
-                </button>
+                </Button>
             </header>
             <h1>Standard</h1>
             <p class="rules">
@@ -41,12 +42,7 @@ export function StandardScreen({
                     const mode = standardRun(level)
                     const result = resultOf(results, STANDARD, level)
                     return (
-                        <button
-                            key={goal.key}
-                            type="button"
-                            class={`b level ${level === LONG_GOAL ? 'long' : `l${level}`}${result.won ? ' won' : ''}`}
-                            onClick={() => onPick(mode)}
-                        >
+                        <Button key={goal.key} variant="row" tier={levelClass(level)} class="level" onClick={() => onPick(mode)}>
                             <span class="lv">{goal.name}</span>
                             <span class="sub">
                                 <Rich text={goalLine(goal)} />
@@ -54,7 +50,7 @@ export function StandardScreen({
                             <span class="result">
                                 <ResultNote result={result} />
                             </span>
-                        </button>
+                        </Button>
                     )
                 })}
             </nav>

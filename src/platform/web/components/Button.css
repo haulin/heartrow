@@ -1,0 +1,156 @@
+/* Button (components/Button.tsx): the fill, shape and states of every pressed control. A screen sets only layout (width, margin, a grid area) through a hook class. */
+button.btn {
+    font-weight: 600;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--primary);
+    color: var(--on-primary);
+    border: 0;
+    border-radius: var(--r-s);
+    padding: 9px 14px;
+    cursor: pointer;
+}
+button.btn.btn-secondary {
+    background: var(--raised);
+    color: var(--ink);
+}
+/* No fill: the button sits on a strip that is already a fill step. The hover veil still shows over the strip. */
+button.btn.btn-ghost {
+    background: transparent;
+    color: var(--ink);
+}
+button.btn.btn-small {
+    padding: 3px 9px;
+    font-size: 12px;
+}
+button.btn.btn-compact {
+    padding: 4px 11px;
+    font-size: 13px;
+    font-weight: 400;
+}
+/* A primary fill is near white, so its hover veil is stronger (see the interaction block in styles.css). */
+button.btn:is(.btn-primary, .btn-menuPrimary) {
+    --hover-own: var(--hover-strength-primary);
+}
+
+/* The game header's mode button: the solid mode colour with the page colour as its symbol and text, like the selected dot. */
+button.btn.btn-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    background: var(--accent-solid);
+    color: var(--on-accent-solid);
+}
+/* The mode's icon is as tall as the button: it is drawn larger and pulled up and down by the same amount, so the button keeps its height. */
+button.btn-mode .glyph:first-child {
+    width: 2.6em;
+    height: 2.6em;
+    margin: -0.8em 0 -0.8em -0.3em;
+}
+
+/* The home menu: an icon and two slanted bars in the accent colour. */
+button.btn:is(.btn-menu, .btn-menuPrimary) {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    min-height: clamp(52px, 9cqw, 76px);
+    /* On hover the bars slide to the edge and the icon and text move the same distance (--nudge). */
+    --nudge: 6px;
+    --pad-start: clamp(14px, 3cqw, 24px);
+    padding: 10px clamp(14px, 3cqw, 24px) 10px var(--pad-start);
+    transition: padding-left 0.15s ease;
+    font-size: clamp(15px, 2.8cqw, 22px);
+    text-align: left;
+    /* The same tint as a coloured box of the compendium (14% of the colour in the panel). */
+    background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+    color: var(--ink);
+}
+button.btn.btn-menuPrimary {
+    background: color-mix(in srgb, var(--accent) 14%, var(--primary));
+    color: var(--on-primary);
+}
+button.btn:is(.btn-menu, .btn-menuPrimary) .glyph {
+    flex: none;
+    width: 1.3em;
+    height: 1.3em;
+    color: color-mix(in srgb, var(--accent) 70%, var(--ink));
+}
+button.btn.btn-menuPrimary .glyph {
+    color: color-mix(in srgb, var(--accent) 80%, var(--on-primary));
+}
+button.btn:is(.btn-menu, .btn-menuPrimary)::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    /* As wide as the button is tall, which is the width of the bars' square image, so a narrow button never cuts the bars off. */
+    aspect-ratio: 1;
+    background: var(--accent);
+    mask: url('../decor/bars.svg') right center / auto 100% no-repeat;
+    /* The bars rest a little in from the edge and softer, and slide to it and turn solid on hover. */
+    opacity: 0.7;
+    translate: calc(var(--nudge) * -1) 0;
+    transition:
+        translate 0.15s ease,
+        opacity 0.15s ease;
+}
+@media (hover: hover) {
+    button.btn:is(.btn-menu, .btn-menuPrimary):hover:not(:disabled) {
+        padding-left: calc(var(--pad-start) + var(--nudge));
+    }
+    button.btn:is(.btn-menu, .btn-menuPrimary):hover:not(:disabled)::after {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    button.btn:is(.btn-menu, .btn-menuPrimary),
+    button.btn:is(.btn-menu, .btn-menuPrimary)::after {
+        transition: none;
+    }
+}
+
+/* A row (a Standard level, a challenge goal): the panel with the accent mixed in by tier, and a solid block when it is the chosen goal. */
+button.btn.btn-row {
+    --row-fill: color-mix(in srgb, var(--accent) var(--tint, 6%), var(--panel));
+    background: var(--row-fill);
+    color: var(--ink);
+}
+/* What is inside a row sits on the row's colour: its --panel is the row fill, and the control fill steps are derived from it again (as a dialog derives them from its own panel). The row cannot set --panel on itself, because its fill is computed from the page's --panel. */
+button.btn.btn-row > * {
+    --panel: var(--row-fill);
+    --control-off: color-mix(in srgb, var(--ink) 24%, var(--panel));
+}
+button.btn.btn-row.l0 {
+    --tint: 6%;
+}
+button.btn.btn-row.l1 {
+    --tint: 12%;
+}
+button.btn.btn-row.l2 {
+    --tint: 20%;
+}
+button.btn.btn-row.l3 {
+    --tint: 28%;
+}
+button.btn.btn-row.long {
+    --tint: 36%;
+}
+button.btn.btn-row.plain {
+    --row-fill: var(--raised);
+}
+button.btn.btn-row.on {
+    color: var(--on-accent-solid);
+    background: var(--accent-solid);
+}
+
+/* A toggle that is on. After the variants, so it wins over their fills. */
+button.btn[aria-pressed='true'] {
+    color: var(--on-chosen);
+    background: var(--chosen);
+    font-weight: 700;
+}

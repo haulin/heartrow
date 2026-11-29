@@ -1,5 +1,6 @@
-import { CUSTOM_PRESETS, GOALS, customMode, customOfMode, customSummary, goalIndexOfKey } from '../../core'
+import { CUSTOM_PRESETS, GOALS, LONG_GOAL, customMode, customOfMode, customSummary, goalIndexOfKey } from '../../core'
 import type { CustomGenerator, CustomPreset, GameState, ModeConfig } from '../../core'
+import type { RowTier } from './components/Button'
 import { customQuery } from './custom'
 import type { AppStorage } from './storage'
 
@@ -10,6 +11,8 @@ export interface Challenge {
     icon: string
     /** The colour of its card, as a CSS value. */
     accent: string
+    /** The shapes in the two corners of its card. */
+    shapes: [Shape, Shape]
     /** Custom runs differ every time, so no results are kept for them. */
     tracked: boolean
     /** The run for a goal, by its index in `GOALS`. */
@@ -23,26 +26,33 @@ export interface Result {
     turn: number | null
 }
 
-/** How a mode looks: the name of a file in `glyphs/` and a colour. The cards and the game header both read this. */
+/** The shape families of the card art; each has a corner cluster in `decor/corner-<shape>.svg`. */
+export type Shape = 'circles' | 'rects' | 'rings' | 'triangles' | 'bars' | 'hearts'
+
+/** How a mode looks: the name of a file in `glyphs/`, a colour, and the two shapes in the corners of its card. The cards and the game header both read this. */
 export interface Look {
     icon: string
     accent: string
+    shapes: [Shape, Shape]
 }
 
 /** One line per preset of `CUSTOM_PRESETS` (a test checks that none is missing); the icon is `glyphs/<icon>.svg`. */
 export const PRESET_LOOKS: Record<string, Look> = {
-    standard: { icon: 'heart', accent: 'var(--heart)' },
-    moss: { icon: 'leaf', accent: 'var(--moss)' },
-    simple: { icon: 'plain', accent: 'var(--dim)' },
-    attack: { icon: 'sword', accent: 'var(--foe)' },
-    pacifist: { icon: 'peace', accent: 'var(--gold)' },
-    tide: { icon: 'wave', accent: 'var(--tide)' },
-    ember: { icon: 'flame', accent: 'var(--ember)' },
+    standard: { icon: 'heart', accent: 'var(--heart)', shapes: ['hearts', 'hearts'] },
+    moss: { icon: 'leaf', accent: 'var(--moss)', shapes: ['circles', 'circles'] },
+    simple: { icon: 'plain', accent: 'var(--dim)', shapes: ['bars', 'bars'] },
+    attack: { icon: 'sword', accent: 'var(--foe)', shapes: ['triangles', 'triangles'] },
+    pacifist: { icon: 'peace', accent: 'var(--gold)', shapes: ['rings', 'circles'] },
+    tide: { icon: 'wave', accent: 'var(--tide)', shapes: ['rings', 'rings'] },
+    ember: { icon: 'flame', accent: 'var(--ember)', shapes: ['rects', 'rects'] },
 }
 
+/** The class that gives a goal row its tint: it grows from level 1 to level 4, and Long Run is the strongest. */
+export const levelClass = (goal: number): RowTier => (goal === LONG_GOAL ? 'long' : (`l${goal}` as RowTier))
+
 const CUSTOM_CHALLENGE_ID = 'custom'
-const CUSTOM_LOOK: Look = { icon: 'sliders', accent: 'var(--pow)' }
-const UNKNOWN_LOOK: Look = { icon: 'plain', accent: 'var(--dim)' }
+const CUSTOM_LOOK: Look = { icon: 'sliders', accent: 'var(--pow)', shapes: ['rects', 'triangles'] }
+const UNKNOWN_LOOK: Look = { icon: 'plain', accent: 'var(--dim)', shapes: ['bars', 'bars'] }
 
 function presetChallenge(id: string, name: string, generator: CustomGenerator): Challenge {
     const isStandard = id === 'standard'

@@ -10,6 +10,7 @@
 - Before adding to an existing log, list or notes file, read its first lines for ordering or format rules, and put the new entry where the rules say. For example `local/PLAYTESTS.md` is newest first.
 - Inspect scripts before running them.
 - Project rules live in `.cursor/rules/`: `no-destructive-actions` and `reframe-before-fork` always apply; `seed-stability`, `minimum-viable` and `visual-convergence` apply to matching files. They are written to be reusable in other projects.
+- When two review rounds in a row each find a different missed item of the same kind (a border, a hover, a colour), stop fixing items and propose a structural fix (one shared component or token that owns the look) before the third round. Suggest it unprompted.
 - Discuss design and process questions first. Do not commit, push or change config unless the user asked for it. When a message says "resolve these points", answer and propose, then wait for a go-ahead before committing.
 - After substantive edits, run the relevant checks and review linter diagnostics.
 - Do not commit anything from `local/`. It holds private planning notes and playtest logs and is excluded from git.
@@ -44,7 +45,9 @@
 ## Environment hiccups
 
 - The sandbox blocks some git writes (for example `git init` and hook directories). Run those commands with `all` permissions.
+- A dev server started inside the sandbox stops seeing file changes after a while (the page serves old CSS and Vite does not hot-update). Start dev servers with `all` permissions, as a background shell, and do not rely on `--force` restarts.
 - A server started with `(cmd &)` inside a foreground command dies when the call ends. Start long-running servers as a background shell command (`block_until_ms` 0), and kill them by port when done.
+- zsh does not split an unquoted variable into words, so `for p in "a b" ...; do set -- $p` and `for x in $list` run once with the whole string (or with an empty value). Loop over a real array (`for x in a b c`), or write the commands out one by one. Check that a loop did what it should before trusting its output.
 - macOS: there is no `timeout` command, `sed -i` needs an empty backup argument (`sed -i '' ...`), and `rg` has no `-E` flag. Edit files with the edit tools (StrReplace, Write), not with `python3` or `sed`, because Cursor does not show the changes of a script. Use scripts only for generated output.
 - Vite's HMR cannot recover when an edit leaves an import pointing at an export that does not exist yet (the console says `does not provide an export named …`), and the open tab then needs a manual reload. When a change spans files, add the new export first and remove the old one last.
 - Icons, mode looks and colour rules are in the design doc under "Look of modes, icons and colour". Read them before adding a mode, an icon or a theme.

@@ -1,10 +1,18 @@
+@import './components/Button.css';
+@import './components/Choice.css';
+@import './components/Field.css';
+@import './components/Tabs.css';
+@import './components/Chip.css';
+@import './components/Dot.css';
+@import './components/Surface.css';
+@import './components/TitleStrip.css';
 :root {
     color-scheme: light dark;
     --bg: #efe9f3;
     --ink: #241a30;
-    --panel: #e0d6ea;
+    --panel: #f7f5fa;
     --card: #faf6fd;
-    --dim: #6b5d7a;
+    --dim: #625571;
     --moss: #2f8f5b;
     --ember: #c8452f;
     --tide: #2f6fc2;
@@ -12,6 +20,30 @@
     --gold: #c08a0c;
     --heart: #e04a80;
     --pow: #c2540f;
+    /*
+     * The look rules (docs/design.md, "Look rules") as tokens. Surfaces step up from the page: page, panel (containers), box (an inset in a
+     * container, and title strips), raised (buttons and plain rows). Steps replace borders, so nothing has a ring.
+     */
+    --on-primary: var(--bg);
+    --on-chosen: var(--bg);
+    /* The solid mode colour (the selected dot, the game's mode button, the chosen goal row) and the page colour on it. */
+    --on-accent-solid: var(--bg);
+    /* Hover and pressed are a white veil over the element's own fill, so every control gets lighter, whatever its fill. */
+    --hover-strength: 10%;
+    /* The primary fill is already near white, so the same veil would barely show. */
+    --hover-strength-primary: 40%;
+    --control-size: 20px;
+    --strip-size: 15px;
+    --strip-pad: 8px 14px;
+    /* The ring is drawn outside the control, so it sits on the surface behind it. 60% of the text colour is soft but visible on every step. */
+    --focus: color-mix(in srgb, var(--ink) 60%, transparent);
+    /* A type colour as text keeps this share of the colour and takes the rest from the text colour, so it reads well on the panel. */
+    --text-mix: 60%;
+    --off: 0.4;
+    /* One slant for every accent bar, and two radii: small for what is pressed or typed into, medium for what holds things. */
+    --slant: skewX(-18deg);
+    --r-s: 6px;
+    --r-m: 10px;
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -23,9 +55,9 @@
     color-scheme: dark;
     --bg: #171120;
     --ink: #f0e8f7;
-    --panel: #261b35;
+    --panel: #3a2b4c;
     --card: #2f2342;
-    --dim: #9a8bb0;
+    --dim: #a496b9;
     --gold: #f0b429;
     --heart: #ff86ad;
     --pow: #ec7223;
@@ -36,9 +68,9 @@
     :root[data-theme='system'] {
         --bg: #171120;
         --ink: #f0e8f7;
-        --panel: #261b35;
+        --panel: #3a2b4c;
         --card: #2f2342;
-        --dim: #9a8bb0;
+        --dim: #a496b9;
         --gold: #f0b429;
         --heart: #ff86ad;
         --pow: #ec7223;
@@ -46,14 +78,29 @@
     }
 }
 
+/*
+ * The surface steps are derived from --panel, the one colour of every container (dialog, game header, stat tile, box, row): changing it is one line per theme.
+ * A primary button is the text colour as a fill, a step below white so its hover can lighten. A selected choice is a light step of the neutral scale.
+ */
+:root {
+    --raised: color-mix(in srgb, var(--ink) 16%, var(--panel));
+    --box: color-mix(in srgb, var(--ink) 8%, var(--panel));
+    --primary: color-mix(in srgb, var(--ink) 86%, var(--panel));
+    --chosen: color-mix(in srgb, var(--ink) 72%, var(--panel));
+    --field: var(--raised);
+    --control-off: color-mix(in srgb, var(--ink) 24%, var(--panel));
+    --strip: var(--box);
+    --soft: color-mix(in srgb, var(--ink) 58%, var(--dim));
+}
+
 * {
     box-sizing: border-box;
+    /* On every element, not on :root: a var() is resolved where it is declared, and a screen or a button sets its own --accent. */
+    --accent-solid: var(--accent);
 }
+/* Screens and compendium tabs differ in length, so the scrollbar comes and goes. Reserving its strip on both sides, on every screen, keeps the content and the backdrop still and centred. */
 html {
     scroll-padding-top: env(safe-area-inset-top, 0px);
-}
-/* The compendium tabs differ in length, so the scrollbar comes and goes on a tab switch. Reserving its strip on both sides keeps the content still and centred. */
-html:has(.compendium) {
     scrollbar-gutter: stable both-edges;
 }
 body {
@@ -70,12 +117,93 @@ body {
 }
 /* The card that leaves the river flies out to the right; that must not add a scrollbar. `clip` does not make a scroll container. */
 .app {
+    position: relative;
+    isolation: isolate;
     overflow-x: clip;
+}
+/*
+ * One field of flat shapes in the card colours, behind every screen. It stays mounted while the player moves between screens, and each screen
+ * only slides it (`--dx`, `--dy`, in viewport units). Pieces sit at viewport percentages with sizes from the shorter side, so a phone and a
+ * wide desktop both show them. The `bd-` prefix keeps the names apart from the page's own classes.
+ */
+.bd-field {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+.bd-slide {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    translate: calc(var(--dx) * var(--depth) * 1vw) calc(var(--dy) * var(--depth) * 1vh);
+    transition: translate 1.1s ease-in-out;
+}
+.bd-piece {
+    display: block;
+    width: calc(var(--size) * var(--unit));
+    aspect-ratio: 1;
+    background: var(--shade);
+    opacity: 0.16;
+    rotate: var(--turn, 0deg);
+    mask: var(--shape) center / contain no-repeat;
+    animation: bd-drift var(--drift) ease-in-out var(--delay) infinite alternate;
+}
+.bd-field {
+    --unit: clamp(5px, 1.15vmax, 16px);
+}
+.bd-moss {
+    --shade: var(--moss);
+    --shape: url('./decor/circle.svg');
+}
+.bd-ember {
+    --shade: var(--ember);
+    --shape: url('./decor/slab.svg');
+}
+.bd-tide {
+    --shade: var(--tide);
+    --shape: url('./decor/ring.svg');
+}
+.bd-foe {
+    --shade: var(--foe);
+    --shape: url('./decor/triangle.svg');
+}
+.bd-dim {
+    --shade: var(--dim);
+    --shape: url('./decor/bars.svg');
+}
+.bd-heart {
+    --shade: var(--heart);
+    --shape: url('./decor/heart.svg');
+}
+@keyframes bd-drift {
+    from {
+        translate: 0 -10px;
+    }
+    to {
+        translate: 8px 12px;
+    }
+}
+html[data-away] .bd-piece,
+.app[data-anim='off'] .bd-piece {
+    animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .bd-piece {
+        animation: none;
+    }
+    .bd-slide {
+        transition: none;
+    }
 }
 main {
     max-width: 760px;
     margin: 0 auto;
-    padding: 12px;
+    /* The reserved scrollbar strips (see html) are the main side margin. The page keeps 5px of its own, because the Gate's ring reaches 4px outside the river and the viewport clips whatever goes into the strip. */
+    --page-pad: 12px;
+    --page-pad-x: 5px;
+    padding: var(--page-pad) var(--page-pad-x);
     container-type: inline-size;
     user-select: none;
     -webkit-touch-callout: none;
@@ -102,24 +230,6 @@ header {
     vertical-align: -0.15em;
     background-color: currentColor;
     mask: center / contain no-repeat;
-}
-/* The game header's mode button, in the style of the mode's card. An inset ring, so it is as tall as the button next to it. */
-button.b.alt.mode {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45em;
-    background: color-mix(in srgb, var(--accent) 16%, var(--bg));
-    box-shadow: inset 0 0 0 2px var(--accent);
-}
-/* The mode's icon is as tall as the button: it is drawn larger and pulled up and down by the same amount, so the button keeps its height. */
-button.b.mode .glyph:first-child {
-    width: 2.6em;
-    height: 2.6em;
-    margin: -0.8em 0 -0.8em -0.3em;
-    color: var(--accent);
-}
-button.b.mode .glyph.info {
-    color: var(--dim);
 }
 /* Only the glyphs that always look the same carry a rule here; the mask image itself comes from the component. */
 .glyph.back {
@@ -154,15 +264,12 @@ code {
 }
 .stat {
     position: relative;
-    background: var(--panel);
-    border-radius: 10px;
-    padding: 6px 10px;
+    padding: 6px 12px;
     font-weight: 600;
     font-size: 19px;
     line-height: 19px;
     font-family: inherit;
     color: var(--ink);
-    border: 0;
     text-align: left;
 }
 button.stat {
@@ -175,14 +282,16 @@ button.stat {
 .stat small {
     display: block;
     font-weight: 400;
-    color: var(--dim);
+    color: var(--soft);
     font-size: 11px;
     line-height: 14px;
 }
+/* Zero line height: the small figure must not grow the line, or the stats with a denominator would sit lower than the others and their labels would not line up. */
 .den {
     font-size: 11px;
     font-weight: 400;
-    color: var(--dim);
+    line-height: 0;
+    color: var(--soft);
 }
 .g {
     color: var(--gold);
@@ -233,16 +342,6 @@ button.stat {
 .ico.r {
     background-image: url('./icons/retain.svg');
 }
-.stat.h {
-    box-shadow: inset 0 0 0 2px var(--heart);
-}
-.stat.big {
-    box-shadow: inset 0 0 0 2px currentColor;
-    background: color-mix(in srgb, currentColor 14%, var(--panel));
-}
-.stat[aria-disabled='true'] {
-    opacity: 0.6;
-}
 .pips {
     display: flex;
     gap: 3px;
@@ -263,9 +362,8 @@ button.stat {
     white-space: nowrap;
     padding: 1px 4px;
     border-radius: 8px;
-    background: var(--bg);
-    border: 1px solid var(--heart);
-    color: var(--heart);
+    background: color-mix(in srgb, var(--heart) 30%, var(--bg));
+    color: var(--ink);
     font-weight: 600;
 }
 
@@ -331,7 +429,7 @@ button.stat {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 8px;
+    gap: 6px 6px;
     /* The hand has 6px of room above its cards, so the cards sit as far below their title as the river's do. */
     margin: 9px 0 0;
 }
@@ -339,7 +437,7 @@ button.stat {
 .hand-head .hand-preview {
     margin-left: auto;
 }
-button.b.hand-tool {
+button.btn.hand-tool {
     display: inline-flex;
     align-items: center;
     height: 28px;
@@ -350,7 +448,7 @@ button.b.hand-tool {
     line-height: 1;
 }
 /* A fixed width, so D, T and E do not make the sort button change size. */
-button.b.hand-tool sub {
+button.btn.hand-tool sub {
     width: 0.8em;
     margin: 0 0 -0.3em 1px;
     text-align: center;
@@ -358,23 +456,23 @@ button.b.hand-tool sub {
     font-weight: 800;
     line-height: 1;
 }
-button.b.hand-tool[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--heart) 22%, var(--panel));
-}
 .hand-head h2 {
     margin: 0;
 }
+/* Numbers that change during play (turn, stats, the replay counter) all have the same width, so what is next to them does not shift. */
+:is(button.btn, .stats, .stat, .hand-preview) {
+    font-variant-numeric: tabular-nums;
+}
 .hand-preview {
     display: flex;
-    gap: 6px;
+    gap: 4px;
     font-size: 13px;
     font-weight: 600;
     color: var(--dim);
-    font-variant-numeric: tabular-nums;
 }
 /* Room for two digits and a plus, so a number growing does not move its neighbours. */
 .hand-preview > span {
-    min-width: 3.6em;
+    min-width: 3.2em;
     text-align: right;
 }
 .river-head .chevrons {
@@ -444,8 +542,6 @@ button.b.hand-tool[aria-pressed='true'] {
     overflow-x: auto;
     min-height: 106px;
     padding: 6px;
-    border: 1px solid color-mix(in srgb, var(--dim) 45%, transparent);
-    border-radius: 8px;
 }
 .mini .slot:hover .card {
     translate: none;
@@ -458,29 +554,26 @@ button.b.hand-tool[aria-pressed='true'] {
     gap: 8px;
     margin-top: 12px;
 }
-.msg-row .b {
+.msg-row .btn {
     flex: none;
 }
 .msg {
     flex: 1;
     margin: 0;
     cursor: pointer;
-    background: var(--panel);
-    border-radius: 10px;
     padding: 8px 10px;
     min-height: 2.8em;
 }
 .msg.warn {
-    outline: 2px solid var(--tide);
     /* Slowly moving diagonal stripes, so the exile prompt is hard to overlook. */
     background-color: var(--panel);
     background-image: linear-gradient(
         45deg,
-        color-mix(in srgb, var(--tide) 15%, transparent) 25%,
+        color-mix(in srgb, var(--ink) 9%, transparent) 25%,
         transparent 25%,
         transparent 50%,
-        color-mix(in srgb, var(--tide) 15%, transparent) 50%,
-        color-mix(in srgb, var(--tide) 15%, transparent) 75%,
+        color-mix(in srgb, var(--ink) 9%, transparent) 50%,
+        color-mix(in srgb, var(--ink) 9%, transparent) 75%,
         transparent 75%
     );
     /* A halo in the box colour (dark on the dark theme, light on the light theme) keeps the text readable over the stripes. */
@@ -506,14 +599,14 @@ button.b.hand-tool[aria-pressed='true'] {
 }
 .bar {
     display: flex;
-    gap: 6px;
+    gap: 6px 5px;
     flex-wrap: wrap;
     /* Margins of neighbours collapse, so this sets the whole gap above the hand title too. */
     margin: 20px 0;
 }
 /* Tighter than other buttons, so the four buttons of a turn fit one row on a 360px phone. */
-.bar button.b {
-    padding: 9px 11px;
+.bar button.btn {
+    padding: 9px 10px;
 }
 .err-details {
     max-height: 7.5em;
@@ -527,57 +620,50 @@ button.b.hand-tool[aria-pressed='true'] {
     border-radius: 6px;
     background: rgba(0, 0, 0, 0.08);
 }
-button.b.hold {
+button.btn.hold {
     touch-action: manipulation;
     -webkit-touch-callout: none;
     user-select: none;
 }
-button.b {
-    font-weight: 600;
-    font-size: 14px;
-    font-family: inherit;
-    background: var(--ink);
-    color: var(--bg);
-    border: 0;
-    border-radius: 10px;
-    padding: 9px 14px;
-    cursor: pointer;
+/*
+ * One hover and one pressed state for everything that can be clicked: this is the only place they are set. A control that is not a button, select,
+ * textarea or input joins the list. `!important` keeps a later `background` shorthand on a component from removing the veil.
+ * Hover only where there is a pointer: on a touch screen it would stay on after a tap.
+ */
+:is(button:not(.card), select, textarea, input, .dot, .msg) {
+    --hover-own: var(--hover-strength);
+    --hover-veil: color-mix(in srgb, #fff var(--hover-own), transparent);
+    --press-veil: color-mix(in srgb, #fff calc(var(--hover-own) * 2), transparent);
 }
-button.b.alt {
-    background: var(--panel);
-    color: var(--ink);
-}
-/* Hover only where there is a pointer: on a touch screen it would stay on after a tap. The mode button keeps its own tint. */
 @media (hover: hover) {
-    button.b:hover:not(:disabled, .mode) {
-        background: color-mix(in srgb, var(--heart) 30%, var(--ink));
-    }
-    button.b.alt:hover:not(:disabled, .mode) {
-        background: color-mix(in srgb, var(--heart) 14%, var(--panel));
+    :is(button:not(.card), select, textarea, input, .dot, .msg):hover:not(:disabled) {
+        background-image: linear-gradient(var(--hover-veil), var(--hover-veil)) !important;
     }
 }
-button.b.small {
-    padding: 3px 9px;
-    font-size: 12px;
+:is(button:not(.card), select, textarea, input, .dot, .msg):active:not(:disabled) {
+    background-image: linear-gradient(var(--press-veil), var(--press-veil)) !important;
 }
-button.b.swap {
+button.btn.swap {
     display: inline-grid;
 }
-button.b.swap > span {
+button.btn.swap > span {
     grid-area: 1 / 1;
 }
-button.b.swap > .gone {
+button.btn.swap > .gone {
     visibility: hidden;
 }
-button.b:disabled {
-    opacity: 0.4;
-    cursor: default;
+:is(button, select, textarea):disabled {
+    opacity: var(--off);
+    cursor: not-allowed;
 }
-button:focus-visible,
-.msg:focus-visible,
-select:focus-visible {
-    outline: 3px solid var(--tide);
+/* The one focus ring: anything the keyboard can reach, including a scroll container the browser makes focusable. */
+:focus-visible {
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
+}
+/* The ring follows the element's corners, so an element that sets no radius of its own (a scroll container, say) gets the small one. :where keeps this weaker than any radius a component sets. */
+:where(:focus-visible) {
+    border-radius: var(--r-s);
 }
 .rules {
     color: var(--dim);
@@ -592,7 +678,7 @@ select:focus-visible {
     display: inline-block;
     min-width: 6em;
 }
-/* Every row has the same columns, so gold sits over Moss, power over Ember and hearts over Tide. */
+/* Every row has the same columns, so power sits over Ember, gold over Moss and hearts over Tide. */
 .summary .cnt {
     display: inline-block;
     min-width: 4.8em;
@@ -608,13 +694,16 @@ select:focus-visible {
     }
 }
 .summary .moss {
-    color: var(--moss);
+    --hue: var(--moss);
 }
 .summary .ember {
-    color: var(--ember);
+    --hue: var(--ember);
 }
 .summary .tide {
-    color: var(--tide);
+    --hue: var(--tide);
+}
+.summary :is(.moss, .ember, .tide) {
+    color: color-mix(in srgb, var(--hue) var(--text-mix), var(--ink));
 }
 /* The run summary: a headline, a bar per heart source, and a grid of figures that wraps on a narrow screen. */
 .outcome {
@@ -634,11 +723,9 @@ select:focus-visible {
 }
 dialog h3 {
     margin: 14px 0 6px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--dim);
+    color: var(--soft);
 }
 .bars {
     margin: 0;
@@ -655,7 +742,7 @@ dialog h3 {
 .bar-track {
     height: 10px;
     border-radius: 5px;
-    background: var(--panel);
+    background: var(--box);
     overflow: hidden;
 }
 .bar-fill {
@@ -678,12 +765,10 @@ dialog h3 {
 }
 .fact {
     padding: 6px 10px;
-    border-radius: 8px;
-    background: var(--panel);
 }
 .fact dt {
     font-size: 12px;
-    color: var(--dim);
+    color: var(--soft);
 }
 .fact dd {
     margin: 0;
@@ -794,37 +879,20 @@ dialog h3 {
     max-height: 60vh;
     overflow: auto;
 }
-
-dialog {
-    background: var(--bg);
-    color: var(--ink);
-    border: 0;
-    border-radius: 14px;
-    max-width: min(700px, 94vw);
-    padding: 0;
-}
-dialog::backdrop {
-    background: #0008;
-}
-/* The title bar stays at the top while a long body scrolls under it. */
+/* The dialog head stays at the top while a long body scrolls under it. */
 .dlg-head {
     position: sticky;
     top: 0;
     z-index: 1;
     flex-wrap: nowrap;
-    padding: 10px 12px 10px 16px;
-    background: var(--panel);
-    border-bottom: 1px solid color-mix(in srgb, var(--dim) 35%, transparent);
-    border-radius: 14px 14px 0 0;
 }
-/* Negative margins grow the tap target without growing the bar. */
+/* A small button; the strip padding keeps it clear of the edges. */
 .dlg-close {
-    margin: -6px 0;
-    padding: 9px 14px;
+    padding: 5px 12px;
     font-size: 14px;
 }
 /* The one thing a dialog is mainly for: full width and larger than the other buttons. */
-button.b.dlg-primary {
+button.btn.dlg-primary {
     display: block;
     width: 100%;
     margin-bottom: 12px;
@@ -833,8 +901,8 @@ button.b.dlg-primary {
 }
 .dlg-head h2 {
     margin: 0;
-    font-size: 18px;
-    font-weight: 800;
+    font-size: inherit;
+    font-weight: inherit;
     color: var(--ink);
 }
 .dlg-body {
@@ -844,8 +912,10 @@ button.b.dlg-primary {
     margin-top: 0;
 }
 /* The home screen is as wide as the play area, and its type and buttons grow with that width (the main element is the container). */
-.home {
-    padding-top: 6vh;
+/* Wider than the other screens, so the menu has room for pairs on a desktop. */
+main.home {
+    max-width: 960px;
+    padding-top: 5vh;
 }
 .gen h1 {
     font-size: 24px;
@@ -865,7 +935,7 @@ button.b.dlg-primary {
     flex-direction: column;
     gap: clamp(8px, 1.6cqw, 14px);
 }
-.levels button.b.level {
+.levels button.btn.level {
     --title-size: clamp(18px, 4cqw, 28px);
     --detail-size: clamp(13px, 2.4cqw, 18px);
     min-height: clamp(56px, 11cqw, 88px);
@@ -877,28 +947,7 @@ button.b.dlg-primary {
     align-items: center;
     text-align: left;
     padding: clamp(8px, 2.2cqw, 16px) clamp(12px, 3.6cqw, 26px);
-    border: 2px solid var(--heart);
-    border-radius: clamp(12px, 2.4cqw, 20px);
-    background: color-mix(in srgb, var(--heart) var(--tint), var(--bg));
-    color: var(--ink);
-}
-.level.l0 {
-    --tint: 8%;
-}
-.level.l1 {
-    --tint: 18%;
-}
-.level.l2 {
-    --tint: 30%;
-}
-.level.l3 {
-    --tint: 42%;
-}
-.level.long {
-    --tint: 0%;
-}
-.level.won {
-    border-color: var(--gold);
+    --accent: var(--heart);
 }
 .level .lv {
     grid-area: lv;
@@ -910,13 +959,13 @@ button.b.dlg-primary {
     grid-area: sub;
     align-self: start;
     font-size: var(--detail-size);
-    color: var(--dim);
+    color: color-mix(in srgb, var(--ink) 78%, transparent);
 }
 /* The result uses the title and detail sizes of its own button, so a played level does not move the layout. */
 .level .result {
     grid-area: result;
     font-size: var(--detail-size);
-    color: var(--dim);
+    color: color-mix(in srgb, var(--ink) 78%, transparent);
     text-align: right;
 }
 .level .note-main {
@@ -929,7 +978,7 @@ button.b.dlg-primary {
     margin: 0 0 14px;
     font-size: clamp(13px, 2.4cqw, 18px);
     font-weight: 600;
-    color: var(--heart);
+    color: var(--ink);
 }
 /*
  * The challenge picker is one screen high: cards, icon dots, a goal list that scrolls, and Start at the bottom.
@@ -980,10 +1029,71 @@ button.b.dlg-primary {
     align-items: center;
     gap: 8px;
     padding: clamp(14px, 3cqw, 22px) 12px;
-    border: 2px solid var(--accent);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     text-align: center;
+}
+/*
+ * Two clusters of overlapping shapes sit in the top right and bottom left corners and run over the edge, so the text between them stays clear.
+ * The shapes and the colour are the mode's own (`shapes` of its look), the same families as the card art.
+ */
+.slide::before,
+.slide::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    width: 46%;
+    aspect-ratio: 1;
+    background: var(--accent);
+    opacity: 0.32;
+}
+.slide::before {
+    top: -9%;
+    right: -9%;
+    mask: var(--cut-a) center / contain no-repeat;
+}
+.slide::after {
+    bottom: -9%;
+    left: -9%;
+    rotate: 180deg;
+    mask: var(--cut-b) center / contain no-repeat;
+}
+.slide[data-a='circles'] {
+    --cut-a: url('./decor/corner-circles.svg');
+}
+.slide[data-a='rects'] {
+    --cut-a: url('./decor/corner-rects.svg');
+}
+.slide[data-a='rings'] {
+    --cut-a: url('./decor/corner-rings.svg');
+}
+.slide[data-a='triangles'] {
+    --cut-a: url('./decor/corner-triangles.svg');
+}
+.slide[data-a='bars'] {
+    --cut-a: url('./decor/corner-bars.svg');
+}
+.slide[data-a='hearts'] {
+    --cut-a: url('./decor/corner-hearts.svg');
+}
+.slide[data-b='circles'] {
+    --cut-b: url('./decor/corner-circles.svg');
+}
+.slide[data-b='rects'] {
+    --cut-b: url('./decor/corner-rects.svg');
+}
+.slide[data-b='rings'] {
+    --cut-b: url('./decor/corner-rings.svg');
+}
+.slide[data-b='triangles'] {
+    --cut-b: url('./decor/corner-triangles.svg');
+}
+.slide[data-b='bars'] {
+    --cut-b: url('./decor/corner-bars.svg');
+}
+.slide[data-b='hearts'] {
+    --cut-b: url('./decor/corner-hearts.svg');
 }
 .slide-icon {
     width: clamp(64px, 14cqw, 96px);
@@ -1002,7 +1112,7 @@ button.b.dlg-primary {
 .slide-blurb {
     margin: 0;
     min-height: 3em;
-    color: var(--dim);
+    color: color-mix(in srgb, var(--ink) 78%, transparent);
     font-size: clamp(12px, 2.2cqw, 15px);
 }
 /* A won goal is a star and its hearts, both in the star's colour. */
@@ -1034,29 +1144,6 @@ button.b.dlg-primary {
     /* Closer to the cards they select, further from the goal list they do not. */
     margin: -4px 0 6px;
 }
-.dot {
-    flex: 0 1 34px;
-    min-width: 0;
-    aspect-ratio: 1;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 1.5px solid var(--dim);
-    border-radius: 50%;
-    background: transparent;
-    color: var(--dim);
-    cursor: pointer;
-}
-.dot .glyph {
-    width: 56%;
-    height: 56%;
-    vertical-align: top;
-}
-.dot.on {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 18%, var(--panel));
-    color: var(--accent);
-}
 .copybox {
     display: block;
     box-sizing: border-box;
@@ -1078,33 +1165,27 @@ button.b.dlg-primary {
     padding: 6px;
     margin: -6px;
 }
-.goalrow {
+button.btn.goalrow {
     display: flex;
     align-items: center;
     gap: clamp(10px, 2cqw, 16px);
     padding: clamp(8px, 2cqw, 14px) clamp(10px, 2.4cqw, 18px);
-    border: 1px solid transparent;
-    border-radius: clamp(10px, 1.6cqw, 14px);
-    background: var(--panel);
-    color: var(--ink);
     font: inherit;
     font-size: clamp(15px, 2.6cqw, 21px);
     text-align: left;
-    cursor: pointer;
 }
-.goalrow.on {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+/*
+ * The chosen goal is a solid block in the mode's colour (--accent-solid), the same in every mode. Inside the list the radio's chosen step is
+ * the page colour and its tick the mode colour, so the radio shows on the solid row.
+ */
+.goals {
+    --chosen: var(--bg);
+    --on-chosen: var(--accent);
 }
-.goalrow .radio {
-    flex: 0 0 clamp(14px, 2.4cqw, 20px);
-    height: clamp(14px, 2.4cqw, 20px);
-    border: 1.5px solid var(--dim);
-    border-radius: 50%;
-}
-.goalrow.on .radio {
-    border-color: var(--accent);
-    background: var(--accent);
+.goals .goalrow.on .goalrow-detail,
+.goals .goalrow.on .goalrow-result,
+.goals .goalrow.won.on .goalrow-result {
+    color: color-mix(in srgb, var(--on-accent-solid) 85%, transparent);
 }
 .goalrow-text {
     flex: 1;
@@ -1118,60 +1199,93 @@ button.b.dlg-primary {
 }
 .goalrow-detail {
     font-size: clamp(13px, 2.2cqw, 17px);
-    color: var(--dim);
+    color: color-mix(in srgb, var(--ink) 74%, transparent);
 }
 .goalrow-result {
     font-size: clamp(13px, 2.2cqw, 17px);
-    color: var(--dim);
+    color: color-mix(in srgb, var(--ink) 74%, transparent);
 }
 .goalrow.won .goalrow-result {
     color: var(--gold);
 }
-.goalrow.edit {
+.goals .goalrow.edit {
     position: relative;
     margin-top: 12px;
-    border-color: var(--panel);
-}
-.goalrow.edit::before {
-    content: '';
-    position: absolute;
-    top: -9.5px;
-    left: 40%;
-    width: 20%;
-    height: 2px;
-    border-radius: 1px;
-    background: var(--dim);
-    opacity: 0.4;
 }
 .goalrow.edit .goalrow-result {
     color: var(--accent);
     font-weight: 700;
 }
 /* The label changes between "Play simple" and "Play rest"; the width of the longer one keeps the button row from shifting. */
-button.b.autoplay {
+button.btn.autoplay {
     min-width: 12ch;
     text-align: center;
 }
-.b.start {
+button.btn.start {
     flex: 0 0 auto;
     font-size: clamp(15px, 3cqw, 20px);
 }
+/* The logo: the row of the name is tilted and takes the heart colour. */
 .home h1 {
-    font-size: clamp(36px, 10cqw, 76px);
-    line-height: 1.05;
+    font-size: clamp(48px, 10cqw, 104px);
+    font-weight: 800;
+    font-stretch: 80%;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    text-align: center;
+}
+.home .row-part {
+    display: inline-block;
+    color: var(--heart);
+    rotate: -4deg;
+    translate: 0.03em 0.02em;
+}
+/* One rhomboid for each card colour, under the logo. */
+.home-row {
+    display: flex;
+    justify-content: center;
+    gap: clamp(6px, 1.2cqw, 10px);
+    margin-top: clamp(8px, 1.4cqw, 14px);
+}
+.home-row i {
+    width: clamp(26px, 6cqw, 54px);
+    height: clamp(12px, 2.6cqw, 24px);
+    border-radius: 3px;
+    background: var(--c);
+    transform: var(--slant);
+}
+.home-row .dim {
+    --c: var(--dim);
+}
+.home-row .moss {
+    --c: var(--moss);
+}
+.home-row .ember {
+    --c: var(--ember);
+}
+.home-row .tide {
+    --c: var(--tide);
+}
+.home-row .foe {
+    --c: var(--foe);
 }
 .home .rules {
-    margin: 8px 0 clamp(18px, 4cqw, 32px);
+    max-width: 34em;
+    margin: clamp(12px, 2cqw, 20px) auto clamp(16px, 3cqw, 28px);
+    text-align: center;
     font-size: clamp(13px, 2.4cqw, 18px);
 }
-.home .col {
+/* The menu: Resume (when there is a run) and Standard take the full width, the rest sit in pairs, so the grid is the same with or without a run. Each button has an icon and two slanted bars in its card colour. */
+.menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(8px, 1.6cqw, 14px);
 }
-.home button.b {
-    font-size: clamp(15px, 3cqw, 22px);
-    padding: clamp(11px, 2.4cqw, 18px) clamp(14px, 3cqw, 22px);
-    border-radius: clamp(10px, 1.8cqw, 14px);
-    text-align: left;
+.menu button.btn.lead {
+    grid-column: 1 / -1;
+    min-height: clamp(64px, 12cqw, 96px);
+    font-size: clamp(19px, 4cqw, 32px);
+    font-weight: 800;
 }
 .col {
     display: flex;
@@ -1189,24 +1303,19 @@ button.b.autoplay {
     flex-wrap: wrap;
     gap: 6px 14px;
     margin: 12px 0 0;
-    padding: 8px 10px;
-    border: 0;
-    border-radius: 10px;
-    background: var(--panel);
+    padding: 0 12px 12px;
 }
-/* The legend sits on the edge of the box, so it takes the box's colour and reads as part of it. */
-.picks legend {
-    padding: 3px 10px;
-    border-radius: 8px;
-    background: var(--panel);
-}
-/* The buttons in a box would vanish into the box's own colour. */
-.picks button.b.alt {
-    background: var(--bg);
+/* The title strip across the top edge of the box. */
+.picks .title-strip {
+    /* Floated, the legend is an ordinary block inside the box instead of straddling its top edge. */
+    float: left;
+    box-sizing: border-box;
+    width: calc(100% + 24px);
+    margin: 0 -12px 10px;
 }
 .pick {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
     width: 8.5em;
 }
@@ -1232,45 +1341,36 @@ button.b.autoplay {
 }
 .family-name {
     font-size: 12px;
-    color: var(--dim);
+    color: var(--soft);
 }
 .picks input[type='number'] {
     width: 3.5em;
-    font: inherit;
-    background: var(--bg);
-    color: var(--ink);
-    border: 0;
-    border-radius: 6px;
-    padding: 3px 6px;
+    padding: 4px 8px;
+    font-weight: 600;
 }
+/* Only the names of the types carry their colour; every block is pink, so the box looks like the others. */
 .pick.moss {
-    color: var(--moss);
+    color: color-mix(in srgb, var(--moss) var(--text-mix), var(--ink));
 }
 .pick.ember {
-    color: var(--ember);
+    color: color-mix(in srgb, var(--ember) var(--text-mix), var(--ink));
 }
 .pick.tide {
-    color: var(--tide);
+    color: color-mix(in srgb, var(--tide) var(--text-mix), var(--ink));
 }
 .pick.foe {
-    color: var(--foe);
+    color: color-mix(in srgb, var(--foe) var(--text-mix), var(--ink));
 }
 /* A switched-off choice loses its colour as well as brightness, so it never has to be compared with the other greys. */
+.picks .pick:has(:disabled) {
+    opacity: var(--off);
+    cursor: not-allowed;
+}
 .picks .pick.off {
     color: var(--ink);
-    opacity: 0.4;
-    cursor: not-allowed;
 }
 .picks input:disabled {
     cursor: not-allowed;
-}
-select {
-    font: inherit;
-    background: var(--panel);
-    color: var(--ink);
-    border: 0;
-    border-radius: 8px;
-    padding: 6px 8px;
 }
 
 /*
@@ -1278,8 +1378,6 @@ select {
  * so a label and its value stay close together instead of ending up at opposite sides of a wide screen.
  */
 main.compendium {
-    /* Between the text colour and the dim one: labels and descriptions read as secondary, not as faded. */
-    --soft: color-mix(in srgb, var(--ink) 40%, var(--dim));
     user-select: text;
 }
 .crumbs ol {
@@ -1308,75 +1406,55 @@ button.crumb {
     font: inherit;
     background: none;
     border: 0;
+    /* Rounded like everything else, so the shared focus ring has rounded corners. */
+    border-radius: var(--r-s);
     padding: 0;
     color: var(--soft);
     cursor: pointer;
 }
-button.crumb:hover,
 button.crumb:focus-visible {
     color: var(--ink);
+}
+@media (hover: hover) {
+    button.crumb:hover {
+        color: var(--ink);
+    }
 }
 button.link {
     font: inherit;
     background: none;
     border: 0;
+    border-radius: var(--r-s);
     padding: 0;
     color: var(--ink);
     text-decoration: underline;
     text-underline-offset: 2px;
     cursor: pointer;
 }
-button.link:hover,
 button.link:focus-visible {
-    color: var(--heart);
+    text-decoration-thickness: 2px;
 }
-.tabs {
-    display: flex;
-    gap: 4px;
-    margin-bottom: 12px;
-    border-bottom: 1px solid color-mix(in srgb, var(--dim) 45%, transparent);
-}
-.tabs button {
-    flex: 1 1 0;
-    padding: 8px 4px;
-    font: inherit;
-    font-weight: 600;
-    color: var(--dim);
-    background: none;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    cursor: pointer;
-}
-.tabs button.on {
-    color: var(--ink);
-    border-bottom-color: var(--heart);
+@media (hover: hover) {
+    button.link:hover {
+        text-decoration-thickness: 2px;
+    }
 }
 .cmp-search {
     display: flex;
     gap: 8px;
 }
-.cmp-search input {
+.cmp-search .field {
     flex: 1;
     min-width: 0;
-    font: inherit;
-    color: var(--ink);
-    background: var(--panel);
-    border: 0;
-    border-radius: 8px;
     padding: 8px 12px;
 }
-.cmp-search input::placeholder {
-    color: var(--dim);
-    opacity: 1;
-}
-button.b.cmp-icon {
+button.btn.cmp-icon {
     position: relative;
     padding: 8px 12px;
 }
 .cmp-icon .count {
     margin-left: 6px;
     font-weight: 700;
-    color: var(--heart);
 }
 .cmp-filters {
     display: flex;
@@ -1384,49 +1462,14 @@ button.b.cmp-icon {
     gap: 8px;
     margin-top: 10px;
     padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--panel);
-}
-.chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-}
-.chip-row {
-    display: grid;
-    grid-template-columns: 4.75em 1fr;
-    align-items: start;
-    gap: 6px;
-    margin-top: 8px;
 }
 .cmp-filters .chip-row {
     margin-top: 0;
 }
-.chips-name {
-    /* Half the chip's extra height, so the label lines up with the first row of chips. */
-    padding-top: 4px;
-    font-size: 14px;
-    color: var(--soft);
-}
-button.chip {
-    font: inherit;
-    font-size: 13px;
-    color: var(--ink);
-    background: var(--bg);
-    border: 1px solid color-mix(in srgb, var(--dim) 55%, transparent);
-    border-radius: 999px;
-    padding: 3px 11px;
-    cursor: pointer;
-}
-button.chip[aria-pressed='true'] {
-    border-color: var(--heart);
-    background: color-mix(in srgb, var(--heart) 18%, var(--bg));
-}
 .compendium .note {
     margin: 6px 0 0;
     font-size: 13px;
-    color: var(--dim);
+    color: var(--soft);
 }
 .cmp-list {
     display: grid;
@@ -1444,14 +1487,38 @@ button.chip[aria-pressed='true'] {
     break-inside: avoid;
     margin-bottom: 10px;
 }
-/* The breadcrumbs, the tabs and the search stay in view while the page scrolls. */
+/* The breadcrumbs, the tabs and the search stay in view while the page scrolls. The bar has no fill: the backdrop shows through, and the content fades out as it nears the bar (see below). */
 .cmp-head {
     position: sticky;
     top: 0;
     z-index: 2;
-    margin: -12px -12px 10px;
-    padding: 12px 12px 8px;
-    background: var(--bg);
+    margin: calc(var(--page-pad) * -1) calc(var(--page-pad-x) * -1) 10px;
+    padding: var(--page-pad) var(--page-pad-x) 8px;
+    isolation: isolate;
+}
+/* The two numbers to tune. --head-fade is how much of an item must have passed under the bar's lower edge before it is fully faded, as a share of the item's own height (50% is its vertical centre). --head-fade-opacity is how visible it is then (0 is invisible). */
+main.compendium {
+    --head-fade: 60%;
+    --head-fade-opacity: 0;
+}
+/* Compendium.tsx sets --head-height to the bar's height. Keyboard focus scrolls a control to below the bar, not under it. */
+html:has(.compendium) {
+    scroll-padding-top: var(--head-height, 0px);
+}
+/* Each item of the page is opaque until its top edge touches the bar's lower edge, and fades from there to --head-fade-opacity by the time --head-fade of its height has gone under the bar. The page itself keeps scrolling. */
+@keyframes fade-under-head {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: var(--head-fade-opacity);
+    }
+}
+.compendium [role='tabpanel'] :is(.cmp-box > *, .cmp-grid > :not(.cmp-box), .cmp-row, .cmp-title, .blurb, .sentence, .note) {
+    /* Both ends are filled and keyed, so an item never holds the faded end after it has scrolled back out of the range. */
+    animation: fade-under-head linear both;
+    animation-timeline: view(block var(--head-height, 0px) 0px);
+    animation-range: exit 0% exit var(--head-fade);
 }
 .cmp-head .tabs {
     margin-bottom: 10px;
@@ -1474,13 +1541,10 @@ button.cmp-row {
     font: inherit;
     text-align: left;
     color: var(--ink);
-    background: var(--panel);
+    background: var(--raised);
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--r-s);
     cursor: pointer;
-}
-button.cmp-row:hover {
-    background: color-mix(in srgb, var(--heart) 12%, var(--panel));
 }
 /* The colours an effect favours, as muted slanted bars at the right edge of its row. The text may run over them. */
 .cmp-leans {
@@ -1493,16 +1557,16 @@ button.cmp-row:hover {
 }
 .cmp-leans i {
     width: 15px;
-    transform: skewX(-18deg);
+    transform: var(--slant);
 }
 .cmp-leans .moss {
-    background: color-mix(in srgb, var(--moss) 35%, var(--panel));
+    background: color-mix(in srgb, var(--moss) 55%, var(--raised));
 }
 .cmp-leans .ember {
-    background: color-mix(in srgb, var(--ember) 35%, var(--panel));
+    background: color-mix(in srgb, var(--ember) 55%, var(--raised));
 }
 .cmp-leans .tide {
-    background: color-mix(in srgb, var(--tide) 35%, var(--panel));
+    background: color-mix(in srgb, var(--tide) 55%, var(--raised));
 }
 .cmp-row-head {
     display: flex;
@@ -1534,13 +1598,6 @@ button.cmp-row:hover {
     font-size: 26px;
     color: var(--ink);
 }
-.compendium .pill {
-    padding: 1px 10px;
-    font-size: 12px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--dim) 22%, var(--bg));
-    color: var(--dim);
-}
 .compendium .blurb {
     max-width: 60ch;
     margin: 8px 0 16px;
@@ -1558,46 +1615,42 @@ button.cmp-row:hover {
 }
 .cmp-box {
     padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--panel);
 }
 .cmp-box h3 {
     margin: 0 0 6px;
     font-size: 15px;
-    color: var(--band, inherit);
 }
-/* A box with an accent colour: the heading and a slanted band on the right edge, like the effect rows, behind the text. */
-.cmp-box.moss {
-    --band: var(--moss);
+.cmp-box:is(.moss, .ember, .tide, .foe) h3 {
+    color: color-mix(in srgb, var(--tint) var(--text-mix), var(--ink));
 }
-.cmp-box.ember {
-    --band: var(--ember);
-}
-.cmp-box.tide {
-    --band: var(--tide);
-}
-.cmp-box.foe {
-    --band: var(--foe);
-}
-.cmp-box:is(.moss, .ember, .tide, .foe) {
-    background: color-mix(in srgb, var(--band) 10%, var(--panel));
-}
-/* The band sits in the bottom right corner with a fixed height, so it looks the same in every box, whatever the box holds. */
+/* A box with an accent colour (the tint it gets from its Surface): its heading and a cluster of its card shape in the top right corner, behind the text. */
 .cmp-box:is(.moss, .ember, .tide, .foe) {
     position: relative;
-    overflow: hidden;
+    /* Clip, not hidden: a hidden box becomes a scroll container and the fade timeline of the items inside would measure against it. */
+    overflow: clip;
     isolation: isolate;
 }
 .cmp-box:is(.moss, .ember, .tide, .foe)::after {
     content: '';
     position: absolute;
     z-index: -1;
-    right: 0;
-    bottom: 0;
-    width: 15px;
-    height: 100px;
-    transform: skewX(-18deg);
-    background: color-mix(in srgb, var(--band) 35%, var(--panel));
+    /* As big as the box, with the shape placed by the mask: the grid is CSS columns, and a small absolute box that sticks out of a box in a column gets split into the next column on desktop. */
+    inset: 0;
+    background: var(--tint);
+    opacity: 0.3;
+    mask: var(--cut) top -14px right -14px / 96px 96px no-repeat;
+}
+.cmp-box.moss {
+    --cut: url('./decor/corner-circles.svg');
+}
+.cmp-box.ember {
+    --cut: url('./decor/corner-rects.svg');
+}
+.cmp-box.tide {
+    --cut: url('./decor/corner-rings.svg');
+}
+.cmp-box.foe {
+    --cut: url('./decor/corner-triangles.svg');
 }
 .cmp-box .facts {
     grid-template-columns: 1fr;
@@ -1612,10 +1665,6 @@ button.cmp-row:hover {
     padding: 4px 0;
     border-radius: 0;
     background: none;
-    border-bottom: 1px solid color-mix(in srgb, var(--dim) 25%, transparent);
-}
-.cmp-box .fact:last-child {
-    border-bottom: 0;
 }
 .cmp-box .fact dt {
     font-size: 14px;
@@ -1653,9 +1702,9 @@ button.step {
     aspect-ratio: 2 / 3;
     padding: 0;
     color: var(--soft);
-    background: var(--panel);
-    border: 1px solid color-mix(in srgb, var(--dim) 45%, transparent);
-    border-radius: 12px;
+    background: var(--raised);
+    border: 0;
+    border-radius: var(--r-s);
     cursor: pointer;
 }
 button.step .glyph {
@@ -1667,13 +1716,13 @@ button.step .glyph {
 button.step.back .glyph {
     transform: scaleX(-1);
 }
-button.step:hover:not(:disabled),
 button.step:focus-visible {
     color: var(--ink);
 }
-button.step:disabled {
-    opacity: 0.35;
-    cursor: default;
+@media (hover: hover) {
+    button.step:hover:not(:disabled) {
+        color: var(--ink);
+    }
 }
 
 .sr-only {

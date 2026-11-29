@@ -16,6 +16,7 @@ import {
     movesPerTurn,
     movesSummary,
     richParts,
+    sortPile,
     spoken,
     statusMessage,
 } from '../../src/platform/web/text'
@@ -39,6 +40,20 @@ function withHand(hand: Card[], over: Partial<GameState> = {}): Session {
     const s = startSession(standardMode(0), 7)
     return { ...s, state: { ...s.state, hand, deck: [card({ id: 901 }), card({ id: 902 })], discard: [], ...over } }
 }
+
+describe('pile order', () => {
+    it('lists basics first, then Ember, Moss, Tide and enemies, the strongest card first within a type', () => {
+        const pile = [
+            card({ id: 1, type: 'foe' }),
+            card({ id: 2, type: 'tide' }),
+            card({ id: 3, type: 'moss', gold: 1 }),
+            card({ id: 4, type: 'moss', gold: 5 }),
+            card({ id: 5, type: 'ember' }),
+            card({ id: 6, type: 'plain' }),
+        ]
+        expect(sortPile(pile).map((c) => c.id)).toEqual([6, 5, 4, 3, 2, 1])
+    })
+})
 
 describe('card view model', () => {
     const state = startSession(standardMode(0), 3).state

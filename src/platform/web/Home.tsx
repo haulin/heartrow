@@ -1,3 +1,6 @@
+import { Button } from './components/Button'
+import { Glyph } from './Glyph'
+
 /** The one-line pitch. The page's description and preview tags in `index.html` carry the same sentence; a test keeps them equal. */
 export const GAME_DESCRIPTION =
     'A roguelike deckbuilder: recruit from a river of cards, defeat enemies and collect hearts before the turns run out.'
@@ -16,29 +19,45 @@ export interface HomeProps {
 export function Home({ canResume, onResume, onStandard, onChallenges, onCompendium, onSettings, onAbout }: HomeProps) {
     return (
         <main class="home">
-            <h1>Heartrow</h1>
+            <h1 aria-label="Heartrow">
+                <span>Heart</span>
+                <span class="row-part">row</span>
+            </h1>
+            <div class="home-row" aria-hidden="true">
+                <i class="dim" />
+                <i class="ember" />
+                <i class="moss" />
+                <i class="tide" />
+                <i class="foe" />
+            </div>
             <p class="rules">{GAME_DESCRIPTION}</p>
-            <nav class="col" aria-label="Main menu">
+            <nav class="menu" aria-label="Main menu">
                 {canResume ? (
-                    <button type="button" class="b" onClick={onResume}>
+                    <Button variant="menuPrimary" accent="var(--heart)" class="lead" onClick={onResume}>
+                        <Glyph name="chevron" />
                         Resume game
-                    </button>
+                    </Button>
                 ) : null}
-                <button type="button" class={canResume ? 'b alt' : 'b'} onClick={onStandard}>
+                <Button variant={canResume ? 'menu' : 'menuPrimary'} accent="var(--heart)" class="lead" onClick={onStandard}>
+                    <Glyph name="play" />
                     Standard
-                </button>
-                <button type="button" class="b alt" onClick={onChallenges}>
+                </Button>
+                <Button variant="menu" accent="var(--ember)" onClick={onChallenges}>
+                    <Glyph name="trophy" />
                     Challenges
-                </button>
-                <button type="button" class="b alt" onClick={onCompendium}>
+                </Button>
+                <Button variant="menu" accent="var(--moss)" onClick={onCompendium}>
+                    <Glyph name="book" />
                     Compendium
-                </button>
-                <button type="button" class="b alt" onClick={onSettings}>
+                </Button>
+                <Button variant="menu" accent="var(--tide)" onClick={onSettings}>
+                    <Glyph name="sliders" />
                     Settings
-                </button>
-                <button type="button" class="b alt" onClick={onAbout}>
+                </Button>
+                <Button variant="menu" accent="var(--foe)" onClick={onAbout}>
+                    <Glyph name="info" />
                     About
-                </button>
+                </Button>
             </nav>
         </main>
     )

@@ -1,5 +1,6 @@
 import { EFFECTS } from '../../core'
 import type { Card, CardType, EffectId } from '../../core'
+import { COLOUR_ORDER } from './displayOrder'
 
 /** How the hand is laid out: in the order cards were drawn, grouped by type, or grouped by effect. It changes the view only, never the game. */
 export type HandSort = 'draw' | 'type' | 'effect'
@@ -10,7 +11,7 @@ export const HAND_SORTS: readonly { id: HandSort; letter: string; name: string }
     { id: 'effect', letter: 'E', name: 'effect' },
 ]
 
-const TYPE_ORDER: readonly CardType[] = ['moss', 'ember', 'tide', 'plain']
+const TYPE_ORDER: readonly CardType[] = [...COLOUR_ORDER, 'plain']
 const EFFECT_ORDER: readonly EffectId[] = EFFECTS.map((effect) => effect.id)
 
 /** The sort that a click on the sort button moves to. */

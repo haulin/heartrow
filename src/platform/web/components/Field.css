@@ -1,0 +1,21 @@
+/* Field, TextArea and Select (components/Field.tsx): one fill step and no border. */
+.field {
+    font: inherit;
+    color: var(--ink);
+    background: var(--field);
+    border: 0;
+    border-radius: var(--r-s);
+}
+.field::placeholder {
+    color: var(--dim);
+    opacity: 1;
+}
+select.field {
+    padding: 6px 8px;
+    font-weight: 600;
+}
+/* The open list of a select: native, but in the panel colours instead of black. */
+.field option {
+    color: var(--ink);
+    background: var(--panel);
+}

@@ -1,6 +1,7 @@
 import { Component } from 'preact'
 import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
+import { Button } from './components/Button'
 import { Modal, copy } from './Dialogs'
 
 interface State {
@@ -27,12 +28,10 @@ export function ErrorDialog({ error }: { error: Error }) {
             <pre class="err-details">{report}</pre>
             <p class="rules">Copy the details into a bug report. Reloading the page keeps your run.</p>
             <div class="bar">
-                <button type="button" class="b alt" onClick={() => void copy(report).then(setCopied)}>
+                <Button variant="secondary" onClick={() => void copy(report).then(setCopied)}>
                     {copied ? 'Copied' : 'Copy details'}
-                </button>
-                <button type="button" class="b" onClick={reload}>
-                    Reload
-                </button>
+                </Button>
+                <Button onClick={reload}>Reload</Button>
             </div>
         </Modal>
     )

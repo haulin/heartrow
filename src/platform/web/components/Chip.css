@@ -1,0 +1,47 @@
+/* Chip, ChipRow and Pill (components/Chip.tsx). A chip (a filter) and a pill (a family tag on a card) are both a tag: one look, written once. */
+.tag {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    /* A tag is not the main information on a card, so its text is muted. */
+    color: var(--dim);
+    background: var(--box);
+    border: 0;
+    border-radius: var(--r-s);
+    padding: 5px 11px;
+}
+/* Where the browser can trim the line box to the x-height and the baseline, equal padding puts the lower-case letters in the middle of the tag. */
+@supports (text-box: trim-both ex alphabetic) {
+    .tag {
+        text-box: trim-both ex alphabetic;
+        padding: 7px 11px;
+    }
+}
+button.chip {
+    cursor: pointer;
+}
+button.chip[aria-pressed='true'] {
+    color: var(--on-chosen);
+    background: var(--chosen);
+    font-weight: 700;
+}
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.chip-row {
+    display: grid;
+    grid-template-columns: 4.75em 1fr;
+    align-items: start;
+    gap: 6px;
+    margin-top: 8px;
+}
+.chips-name {
+    /* Half the chip's extra height, so the label lines up with the first row of chips. */
+    padding-top: 2px;
+    font-size: 14px;
+    color: var(--soft);
+}

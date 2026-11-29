@@ -13,7 +13,7 @@ describe('arrangeHand', () => {
     })
 
     it('groups by type and keeps the draw order inside a group', () => {
-        expect(ids(arrangeHand(hand, 'type', false))).toEqual([2, 4, 5, 1, 3])
+        expect(ids(arrangeHand(hand, 'type', false))).toEqual([5, 2, 4, 1, 3])
     })
 
     it('groups by effect and puts cards without one last', () => {

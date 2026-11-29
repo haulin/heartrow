@@ -1,9 +1,8 @@
-import { useMemo, useRef, useState } from 'preact/hooks'
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import { EFFECTS, EFFECT_BY_ID, EFFECT_FAMILIES, GENERATION, exampleCard, newGame, standardRun, priceTable } from '../../core'
 import type { Colour, EffectDef, PriceTable } from '../../core'
 import {
-    COMPENDIUM_COLOURS,
     COMPENDIUM_TABS,
     EFFECT_SORTS,
     activeFilterCount,
@@ -13,8 +12,14 @@ import {
     matchingEffects,
     percent,
 } from './compendiumView'
+import { Button } from './components/Button'
+import { Chip, ChipRow, Pill } from './components/Chip'
+import { Field } from './components/Field'
+import { Surface } from './components/Surface'
+import { Tabs } from './components/Tabs'
 import type { CompendiumView } from './compendiumView'
 import { NEED_NAMES, TYPE_NAMES, effectName } from './custom'
+import { COLOUR_ORDER } from './displayOrder'
 import { effectTooltip } from './text'
 import { runEffect } from './anim'
 import { Glyph } from './Glyph'
@@ -49,11 +54,26 @@ export function Compendium({ view, skin, animSpeed, onNavigate, onAdjust, onHome
     const [filtersOpen, setFiltersOpen] = useState(false)
     const effect = view.effect ? EFFECT_BY_ID[view.effect] : null
     const listing = view.tab === 'effects' && !effect
+    const headRef = useRef<HTMLDivElement>(null)
+    useLayoutEffect(() => {
+        const head = headRef.current
+        if (!head) return
+        // The stylesheet fades the page's content out under the sticky bar and needs to know how tall the bar is (it grows with the filters).
+        const root = document.documentElement
+        const publish = () => root.style.setProperty('--head-height', `${head.offsetHeight}px`)
+        publish()
+        const observer = new ResizeObserver(publish)
+        observer.observe(head)
+        return () => {
+            observer.disconnect()
+            root.style.removeProperty('--head-height')
+        }
+    }, [])
     return (
         <main class="compendium">
-            <div class="cmp-head">
+            <div class="cmp-head" ref={headRef}>
                 <Crumbs view={view} onNavigate={onNavigate} onHome={onHome} />
-                <Tabs view={view} onNavigate={onNavigate} />
+                <CompendiumTabs view={view} onNavigate={onNavigate} />
                 {listing ? (
                     <SearchBar
                         view={view}
@@ -105,41 +125,36 @@ function Crumbs({ view, onNavigate, onHome }: Pick<CompendiumProps, 'view' | 'on
     )
 }
 
-function Tabs({ view, onNavigate }: Pick<CompendiumProps, 'view' | 'onNavigate'>) {
+function CompendiumTabs({ view, onNavigate }: Pick<CompendiumProps, 'view' | 'onNavigate'>) {
     return (
-        <div class="tabs" role="tablist">
-            {COMPENDIUM_TABS.map((tab) => (
-                <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab.id === view.tab}
-                    class={tab.id === view.tab ? 'on' : ''}
-                    onClick={() => onNavigate({ ...view, tab: tab.id, effect: null })}
-                >
-                    {tab.name}
-                </button>
-            ))}
-        </div>
+        <Tabs
+            tabs={COMPENDIUM_TABS.map((tab) => ({ id: tab.id, label: tab.name }))}
+            selected={view.tab}
+            onSelect={(tab) => onNavigate({ ...view, tab, effect: null })}
+        />
     )
 }
 
 function Fact({ label, children }: { label: ComponentChildren; children: ComponentChildren }) {
     return (
-        <div class="fact">
+        <Surface level="box" small class="fact">
             <dt>{label}</dt>
             <dd>{children}</dd>
-        </div>
+        </Surface>
     )
 }
 
 /** `accent` tints the heading and the slanted band on the right edge: a gem colour, or `foe` for enemies. */
 function Box({ title, accent, children }: { title: string; accent?: Colour | 'foe'; children: ComponentChildren }) {
     return (
-        <section class={`cmp-box${accent ? ` ${accent}` : ''}`}>
+        <Surface
+            as="section"
+            class={`cmp-box${accent ? ` ${accent}` : ''}`}
+            {...(accent ? { tint: { color: `var(--${accent})`, percent: 14 } } : {})}
+        >
             <h3>{title}</h3>
             {children}
-        </section>
+        </Surface>
     )
 }
 
@@ -177,8 +192,8 @@ function HowItWorks({ onNavigate }: { onNavigate: (tab: 'types') => void }) {
                 <Box title="Budget">
                     <dl class="facts">
                         <Fact label="Recruit, per point of cost">{recruitBudgetPerCost}</Fact>
-                        <Fact label="Recruit, extra by type: Moss, Ember, Tide">
-                            {recruitBudgetBase.moss}, {recruitBudgetBase.ember}, {recruitBudgetBase.tide}
+                        <Fact label="Recruit, extra by type: Ember, Moss, Tide">
+                            {recruitBudgetBase.ember}, {recruitBudgetBase.moss}, {recruitBudgetBase.tide}
                         </Fact>
                         <Fact label="Enemy, per point of cost">{enemyBudgetPerCost}</Fact>
                     </dl>
@@ -216,17 +231,17 @@ function HowItWorks({ onNavigate }: { onNavigate: (tab: 'types') => void }) {
 
 function FilterChip({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
     return (
-        <button type="button" class="chip" aria-pressed={on} onClick={onClick}>
+        <Chip selected={on} onClick={onClick}>
             {label}
-        </button>
+        </Chip>
     )
 }
 
 function FilterPanel({ view, onAdjust }: Pick<CompendiumProps, 'view' | 'onAdjust'>) {
     return (
-        <div class="cmp-filters">
+        <Surface class="cmp-filters">
             <ChipRow label="Leans">
-                {COMPENDIUM_COLOURS.map((colour) => (
+                {COLOUR_ORDER.map((colour) => (
                     <FilterChip
                         key={colour}
                         label={TYPE_NAMES[colour]}
@@ -249,17 +264,7 @@ function FilterPanel({ view, onAdjust }: Pick<CompendiumProps, 'view' | 'onAdjus
                 <FilterChip label="Can be on enemies" on={view.enemies} onClick={() => onAdjust({ ...view, enemies: !view.enemies })} />
                 <FilterChip label="Can pay hearts" on={view.hearts} onClick={() => onAdjust({ ...view, hearts: !view.hearts })} />
             </ChipRow>
-        </div>
-    )
-}
-
-/** A label in a column of its own, with the chips flowing to the right of it, so a second row of chips never wraps under the label. */
-function ChipRow({ label, children }: { label: string; children: ComponentChildren }) {
-    return (
-        <div class="chip-row" role="group" aria-label={label}>
-            <span class="chips-name">{label}</span>
-            <div class="chips">{children}</div>
-        </div>
+        </Surface>
     )
 }
 
@@ -273,17 +278,16 @@ function SearchBar({
     const otherSort = EFFECT_SORTS.find((candidate) => candidate.id !== view.sort)!
     return (
         <div class="cmp-search">
-            <input
-                type="search"
+            <Field
                 name="q"
                 value={view.query}
                 placeholder="Search all text, for example draw or exile"
                 aria-label="Search effects"
                 onInput={(event) => onAdjust({ ...view, query: event.currentTarget.value })}
             />
-            <button
-                type="button"
-                class="b alt cmp-icon"
+            <Button
+                variant="secondary"
+                class="cmp-icon"
                 aria-expanded={filtersOpen}
                 aria-label={filters > 0 ? `Filters, ${filters} on` : 'Filters'}
                 title="Filters"
@@ -291,16 +295,16 @@ function SearchBar({
             >
                 <Glyph name="filter" />
                 {filters > 0 ? <span class="count">{filters}</span> : null}
-            </button>
-            <button
-                type="button"
-                class="b alt cmp-icon"
+            </Button>
+            <Button
+                variant="secondary"
+                class="cmp-icon"
                 aria-label={`Sorted by ${view.sort}. Change sort`}
                 title={`Sorted by ${view.sort}. Tap to sort by ${otherSort.name}.`}
                 onClick={() => onAdjust({ ...view, sort: otherSort.id })}
             >
                 <Glyph name="sort" />
-            </button>
+            </Button>
         </div>
     )
 }
@@ -329,7 +333,7 @@ function EffectList({ view, onNavigate, onAdjust }: Pick<CompendiumProps, 'view'
                         <button key={effect.id} type="button" class="cmp-row" onClick={() => onNavigate({ ...view, effect: effect.id })}>
                             <span class="cmp-row-head">
                                 <span class="cmp-row-name">{effectName(effect.id)}</span>
-                                <span class="pill">{familyName(effect.family)}</span>
+                                <Pill>{familyName(effect.family)}</Pill>
                             </span>
                             <span class="cmp-row-text">
                                 <Rich text={effect.describe()} />
@@ -377,7 +381,7 @@ function EffectDetail({
         <>
             <div class="cmp-title">
                 <h2>{effectName(effect.id)}</h2>
-                <span class="pill">{familyName(effect.family)}</span>
+                <Pill>{familyName(effect.family)}</Pill>
             </div>
             <p class="blurb">{effect.blurb}</p>
             <div class="cmp-grid">
@@ -432,15 +436,15 @@ function EffectDetail({
                     <Box title={`Also in ${familyName(effect.family)}`}>
                         <div class="chips">
                             {others.map((other) => (
-                                <button
+                                <Button
                                     key={other.id}
-                                    type="button"
-                                    class="chip"
+                                    variant="secondary"
+                                    size="compact"
                                     title={effectTooltip(other.id)}
                                     onClick={() => onNavigate({ ...view, effect: other.id })}
                                 >
                                     {effectName(other.id)}
-                                </button>
+                                </Button>
                             ))}
                         </div>
                     </Box>
@@ -539,15 +543,15 @@ function Types({ view, onNavigate }: Pick<CompendiumProps, 'view' | 'onNavigate'
     const chipRow = (label: string, effects: EffectDef[]) => (
         <ChipRow label={label}>
             {effects.map((effect) => (
-                <button key={effect.id} type="button" class="chip" title={effectTooltip(effect.id)} onClick={() => open(effect)}>
+                <Button key={effect.id} variant="secondary" size="compact" title={effectTooltip(effect.id)} onClick={() => open(effect)}>
                     {effectName(effect.id)}
-                </button>
+                </Button>
             ))}
         </ChipRow>
     )
     return (
         <div class="cmp-grid">
-            {COMPENDIUM_COLOURS.map((colour) => {
+            {COLOUR_ORDER.map((colour) => {
                 const mild = EFFECTS.filter((effect) => effect.mildLean?.includes(colour))
                 return (
                     <Box key={colour} title={TYPE_NAMES[colour]} accent={colour}>

@@ -1,6 +1,7 @@
 import { EFFECTS, EFFECT_BY_ID, EFFECT_FAMILIES } from '../../core'
 import type { Colour, EffectDef, EffectFamily, EffectId } from '../../core'
 import { effectName } from './custom'
+import { COLOUR_ORDER } from './displayOrder'
 
 export type CompendiumTab = 'generator' | 'effects' | 'types'
 
@@ -9,8 +10,6 @@ export const COMPENDIUM_TABS: readonly { id: CompendiumTab; name: string }[] = [
     { id: 'effects', name: 'Effects' },
     { id: 'types', name: 'Types' },
 ]
-
-export const COMPENDIUM_COLOURS: readonly Colour[] = ['moss', 'ember', 'tide']
 
 /** Where the player is in the compendium: the tab, the effect opened, and the search and filters of the effect list. All of it is in the address. */
 export interface CompendiumView {
@@ -75,7 +74,7 @@ export function compendiumViewFromSearch(search: string): CompendiumView {
         tab: effect ? 'effects' : tab,
         effect,
         query: params.get('q') ?? '',
-        lean: listOf(params.get('lean'), COMPENDIUM_COLOURS),
+        lean: listOf(params.get('lean'), COLOUR_ORDER),
         families: listOf(params.get('fam'), FAMILY_IDS),
         enemies: params.get('foe') === '1',
         hearts: params.get('hearts') === '1',
@@ -88,12 +87,9 @@ export function canPayHearts(effect: EffectDef): boolean {
     return effect.pays === 'hearts' || effect.pays === 'rolled'
 }
 
-/** Red, green, blue: the order of the bars on an effect's row. */
-const BAR_ORDER: readonly Colour[] = ['ember', 'moss', 'tide']
-
 /** The colours an effect favours, a mild lean counted like a full one. */
 export function leanColours(effect: EffectDef): Colour[] {
-    return BAR_ORDER.filter((colour) => effect.lean.includes(colour) || effect.mildLean?.includes(colour))
+    return COLOUR_ORDER.filter((colour) => effect.lean.includes(colour) || effect.mildLean?.includes(colour))
 }
 
 export function familyName(family: EffectFamily): string {

@@ -38,7 +38,10 @@ if (import.meta.env.DEV) {
 }
 
 const root = document.getElementById('app')
-if (root) {
+if (root && import.meta.env.DEV && window.location.hash === '#styleguide') {
+    // Dev only: a page that shows every component, for looking at the look in one place.
+    void import('./Styleguide').then(({ Styleguide }) => render(<Styleguide />, root))
+} else if (root) {
     render(
         <ErrorBoundary>
             <App store={store} storage={storage} initial={screen} started={started} />

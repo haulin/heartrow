@@ -135,10 +135,6 @@ html[data-away] .card svg.art > g {
 .card.no {
     filter: brightness(0.72) saturate(0.5);
 }
-.card:focus-visible {
-    outline: 3px solid var(--tide);
-    outline-offset: 2px;
-}
 .card[data-rejected] {
     outline: 3px solid var(--ember);
 }

@@ -1,0 +1,26 @@
+/* A raised container: one radius, no border, a fill from the three levels. Tokens are in styles.css. */
+.surface {
+    border: 0;
+    border-radius: var(--r-m);
+    background: var(--panel);
+}
+.surface-small {
+    border-radius: var(--r-s);
+}
+.surface-box {
+    background: var(--box);
+}
+.surface-raised {
+    background: var(--raised);
+}
+.surface-tinted {
+    background: color-mix(in srgb, var(--tint) var(--tint-percent), var(--panel));
+}
+dialog.surface {
+    color: var(--ink);
+    max-width: min(700px, 94vw);
+    padding: 0;
+}
+dialog.surface::backdrop {
+    background: color-mix(in srgb, var(--bg) 62%, transparent);
+}

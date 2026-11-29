@@ -1,5 +1,6 @@
 import { EFFECT_BY_ID, continueTarget } from '../../core'
-import type { Card, EffectId, GameState, GoalDef, HeartSource, Move } from '../../core'
+import type { Card, CardType, EffectId, GameState, GoalDef, HeartSource, Move } from '../../core'
+import { COLOUR_ORDER } from './displayOrder'
 
 export const INTRO_TEXT =
     'Click hand cards to play them, or river cards to buy them. Gold ● buys recruits; power ⚔ defeats enemies for their ♥.'
@@ -162,7 +163,7 @@ export function statusMessage(state: GameState, moves: readonly Move[] = []): st
     return outcome === null ? null : `${outcome} ${runSummary(state, moves)}`
 }
 
-export const TYPE_ORDER = ['plain', 'moss', 'ember', 'tide', 'foe'] as const
+export const TYPE_ORDER: readonly CardType[] = ['plain', ...COLOUR_ORDER, 'foe']
 
 const cardValue = (c: Card): number => c.gold + c.power + c.hearts * 1.5 + c.fx.length
 

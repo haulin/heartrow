@@ -101,6 +101,7 @@ Finished work and evidence, kept for lookup. Do not read it before a change. Cur
 - The run summary names what a run improved in its goal's record ("New best: 60 ♥ (was 57)", "First win", "Fastest win: turn 19 (was 22)"). It came from a Moss economy Level 2 try that went from 57 to 60 ♥ without winning, with nothing to show for it. The lines are kept in storage with the address of the run, so a reload still shows them for that run and for no other.
 - Hearts by source (`stats.heartsFrom`) and the run summary dialog came from two playtests (Moss economy and Pacifist) that both ended with the question where the hearts came from. The sources are `plain`, `defeat` and each effect by id; they are measured as the change in hearts around each effect, so no effect file knows about it. Gold and power by source are not done.
 - Bond and Flip lost their name prefix on cards ("Bond: +2 ⚔ …"). One prefix looked odd and prefixes on every effect risk overflowing the card, so only Retain keeps its name, because other effect text refers to it.
+- Rejected, win check: ending the turn exactly on the goal can lose hearts to an escape during the river shift and undo the win (about one enemy escape in ten, not measured). The player can avoid it by picking kills or rerolling, so the rule stays as it is, with no warning near the goal and no check before the escape.
 
 ## Effect origins
 

@@ -16,9 +16,15 @@ import {
     unmetNeeds,
 } from '../../core'
 import type { CustomGenerator, EffectId, GeneratorResource, Keyword } from '../../core'
+import { Button } from './components/Button'
+import { Field, Select } from './components/Field'
+import { Checkbox } from './components/Checkbox'
+import { Surface } from './components/Surface'
+import { TitleStrip } from './components/TitleStrip'
 import { presetIdOf } from './challenges'
 import { Glyph } from './Glyph'
 import { MAX_STARTER, NEED_NAMES, RESOURCE_NAMES, TYPE_NAMES, effectName } from './custom'
+import { COLOUR_ORDER, RESOURCE_ORDER } from './displayOrder'
 import { effectTooltip, goalLine } from './text'
 
 const KEYWORD_NAMES: Record<Keyword, string> = { retain: 'Retain' }
@@ -76,7 +82,7 @@ export function GeneratorScreen({
     const starterInput = (key: 'starterGold' | 'starterPower', label: string, disabled: boolean) => (
         <label class={`pick wide${disabled ? ' off' : ''}`} title={disabled ? 'The resource is switched off.' : undefined}>
             {label}{' '}
-            <input
+            <Field
                 type="number"
                 name={key}
                 min={0}
@@ -91,10 +97,10 @@ export function GeneratorScreen({
     return (
         <main class="gen">
             <header>
-                <button type="button" class="b alt" onClick={onBack}>
+                <Button variant="secondary" onClick={onBack}>
                     <Glyph name="back" />
                     Back
-                </button>
+                </Button>
             </header>
             <h1>Custom generator</h1>
             <p class="rules">
@@ -103,31 +109,31 @@ export function GeneratorScreen({
             <div class="col">
                 <label>
                     Preset{' '}
-                    <select name="preset" value={presetId} onChange={(e) => loadPreset(e.currentTarget.value)}>
+                    <Select name="preset" value={presetId} onChange={(e) => loadPreset(e.currentTarget.value)}>
                         <option value="">Custom</option>
                         {CUSTOM_PRESETS.map((p) => (
                             <option key={p.id} value={p.id}>
                                 {p.name}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 <p class="rules">{customSummary(def)}</p>
                 <label>
                     Goal{' '}
-                    <select name="goalLevel" value={def.goalLevel} onChange={(e) => change({ goalLevel: Number(e.currentTarget.value) })}>
+                    <Select name="goalLevel" value={def.goalLevel} onChange={(e) => change({ goalLevel: Number(e.currentTarget.value) })}>
                         {GOALS.map((goal, level) => (
                             <option key={goal.key} value={level}>
                                 {goal.name}: {goalLine(goal)}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
             </div>
 
-            <fieldset class="picks">
-                <legend>Card types</legend>
-                {CUSTOM_TYPES.map((type) => {
+            <Surface as="fieldset" class="picks">
+                <TitleStrip as="legend">Card types</TitleStrip>
+                {[...COLOUR_ORDER, 'foe' as const].map((type) => {
                     const off = type === 'foe' && !enemiesPossible
                     return (
                         <label
@@ -135,8 +141,7 @@ export function GeneratorScreen({
                             class={`pick ${type}`}
                             title={off ? 'Enemies need power to defeat and hearts to pay out.' : undefined}
                         >
-                            <input
-                                type="checkbox"
+                            <Checkbox
                                 name="type"
                                 value={type}
                                 checked={def.types.includes(type)}
@@ -147,18 +152,17 @@ export function GeneratorScreen({
                         </label>
                     )
                 })}
-            </fieldset>
+            </Surface>
 
-            <fieldset class="picks">
-                <legend>Cards give</legend>
-                {CUSTOM_RESOURCES.map((resource) => (
+            <Surface as="fieldset" class="picks">
+                <TitleStrip as="legend">Cards give</TitleStrip>
+                {RESOURCE_ORDER.map((resource) => (
                     <label
                         key={resource}
                         class="pick"
                         title={resource === 'gold' ? 'Recruits cost gold, so without it only enemies can be beaten.' : undefined}
                     >
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             name="resource"
                             value={resource}
                             checked={def.resources.includes(resource)}
@@ -167,24 +171,24 @@ export function GeneratorScreen({
                         {RESOURCE_NAMES[resource]}
                     </label>
                 ))}
-            </fieldset>
+            </Surface>
 
-            <fieldset class="picks">
-                <legend>Start with</legend>
+            <Surface as="fieldset" class="picks">
+                <TitleStrip as="legend">Start with</TitleStrip>
                 {starterInput('starterGold', 'Basic ●', !hasGold)}
                 {starterInput('starterPower', 'Basic ⚔', !hasPower)}
-            </fieldset>
+            </Surface>
 
-            <fieldset class="picks">
-                <legend>
+            <Surface as="fieldset" class="picks">
+                <TitleStrip as="legend">
                     Effects ({effectiveEffects(def).length} of {CUSTOM_EFFECTS.length}){' '}
-                    <button type="button" class="b alt small" onClick={() => change({ effects: [...CUSTOM_EFFECTS] })}>
+                    <Button variant="secondary" size="small" onClick={() => change({ effects: [...CUSTOM_EFFECTS] })}>
                         All
-                    </button>{' '}
-                    <button type="button" class="b alt small" onClick={() => change({ effects: [] })}>
+                    </Button>{' '}
+                    <Button variant="secondary" size="small" onClick={() => change({ effects: [] })}>
                         None
-                    </button>
-                </legend>
+                    </Button>
+                </TitleStrip>
                 <div class="families">
                     {EFFECT_FAMILIES.map((family) => (
                         <div key={family.id} class="family">
@@ -196,8 +200,7 @@ export function GeneratorScreen({
                                 const title = off ? `${text}\nNeeds ${unmet.map((need) => NEED_NAMES[need]).join(', ')}.` : text
                                 return (
                                     <label key={effect.id} class={`pick${off ? ' off' : ''}`} title={title}>
-                                        <input
-                                            type="checkbox"
+                                        <Checkbox
                                             name="effect"
                                             value={effect.id}
                                             checked={def.effects.includes(effect.id)}
@@ -211,14 +214,13 @@ export function GeneratorScreen({
                         </div>
                     ))}
                 </div>
-            </fieldset>
+            </Surface>
 
-            <fieldset class="picks">
-                <legend>Keywords</legend>
+            <Surface as="fieldset" class="picks">
+                <TitleStrip as="legend">Keywords</TitleStrip>
                 {CUSTOM_KEYWORDS.map((keyword) => (
                     <label key={keyword} class="pick" title="A card can keep itself in your hand for the next turn.">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             name="keyword"
                             value={keyword}
                             checked={def.keywords.includes(keyword)}
@@ -227,7 +229,7 @@ export function GeneratorScreen({
                         {KEYWORD_NAMES[keyword]}
                     </label>
                 ))}
-            </fieldset>
+            </Surface>
 
             <p class="rules">
                 {ready
@@ -235,9 +237,9 @@ export function GeneratorScreen({
                     : 'Pick at least one card type.'}
             </p>
             <div class="bar">
-                <button type="button" class="b" disabled={!ready} onClick={() => onStart(def)}>
+                <Button disabled={!ready} onClick={() => onStart(def)}>
                     Start a new run
-                </button>
+                </Button>
             </div>
         </main>
     )

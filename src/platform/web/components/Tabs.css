@@ -1,0 +1,25 @@
+/* Tabs (components/Tabs.tsx): segmented tabs in an inset trough. The chosen one is the chosen step, not the primary button's solid block. */
+.tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+    padding: 4px;
+    border-radius: var(--r-m);
+    background: var(--box);
+}
+.tabs button {
+    flex: 1 1 0;
+    padding: 7px 4px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--soft);
+    background: none;
+    border: 0;
+    border-radius: var(--r-s);
+    cursor: pointer;
+}
+.tabs button.on {
+    color: var(--on-chosen);
+    background: var(--chosen);
+    font-weight: 700;
+}

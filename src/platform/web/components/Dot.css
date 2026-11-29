@@ -1,0 +1,24 @@
+/* Dot (components/Dot.tsx): a square icon button that shrinks to fit its row. */
+.dot {
+    flex: 0 1 34px;
+    min-width: 0;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-s);
+    background: var(--raised);
+    color: var(--ink);
+    cursor: pointer;
+}
+.dot.on {
+    /* The solid mode colour with the page colour as the symbol, like the chosen goal row and the game's mode button. */
+    background: var(--accent-solid);
+    color: var(--on-accent-solid);
+}
+.dot .glyph {
+    width: 56%;
+    height: 56%;
+    vertical-align: top;
+}

@@ -1,7 +1,12 @@
 import type { ComponentChildren } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { GOALS, continueTarget } from '../../core'
 import type { Card, EffectId, GameState, Move } from '../../core'
+import { Button } from './components/Button'
+import { Surface } from './components/Surface'
+import { Tabs } from './components/Tabs'
+import { TitleStrip } from './components/TitleStrip'
+import { Select, TextArea } from './components/Field'
 import { goalOfMode, hasChangedSettings, isFromOtherVersion, runName } from './challenges'
 import { Glyph } from './Glyph'
 import { Rich } from './Rich'
@@ -17,7 +22,9 @@ import { buildCardView } from './view/cardView'
 /** A dialog with a title bar that holds the close button, so a long body scrolls under it. */
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
     const ref = useRef<HTMLDialogElement>(null)
-    useEffect(() => {
+    // A layout effect opens the dialog before the browser paints. When one dialog replaces another, the old one is removed in the same
+    // commit, so a plain effect would leave one frame with no dialog and no backdrop: a flash.
+    useLayoutEffect(() => {
         const d = ref.current
         if (!d || d.open) return
         const opener = document.activeElement
@@ -28,17 +35,17 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         }
     }, [])
     return (
-        <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <Surface as="dialog" surfaceRef={ref} onClose={onClose} onClick={(e: MouseEvent) => e.target === e.currentTarget && onClose()}>
             <div class="dlg">
-                <header class="dlg-head">
+                <TitleStrip class="dlg-head">
                     <h2>{title}</h2>
-                    <button type="button" class="b alt dlg-close" onClick={onClose}>
+                    <Button variant="ghost" class="dlg-close" onClick={onClose}>
                         Close <Glyph name="close" />
-                    </button>
-                </header>
+                    </Button>
+                </TitleStrip>
                 <div class="dlg-body">{children}</div>
             </div>
-        </dialog>
+        </Surface>
     )
 }
 
@@ -93,13 +100,13 @@ export function CopyButton({ label, text, title }: { label: string; text: () => 
     const shown = result ?? 'idle'
     return (
         <>
-            <button type="button" class="b alt small swap" title={title} onClick={click}>
+            <Button variant="secondary" size="small" class="swap" title={title} onClick={click}>
                 <span class={shown === 'idle' ? '' : 'gone'}>{label}</span>
                 <span class={shown === 'copied' ? '' : 'gone'}>
                     Copied <Glyph name="check" />
                 </span>
                 <span class={shown === 'failed' ? '' : 'gone'}>Not copied</span>
-            </button>
+            </Button>
             {byHand === null ? null : <CopyByHand text={byHand} />}
         </>
     )
@@ -114,8 +121,8 @@ function CopyByHand({ text }: { text: string }) {
         box.current?.setSelectionRange(0, text.length)
     }, [text])
     return (
-        <textarea
-            ref={box}
+        <TextArea
+            fieldRef={box}
             class="copybox"
             name="copyByHand"
             aria-label="Text to copy by hand"
@@ -185,19 +192,18 @@ export function RunDialog({
                 <p class="rules">These settings match no preset, so this run does not count towards any goal.</p>
             )}
             <p>
-                <button
-                    type="button"
-                    class="b alt"
+                <Button
+                    variant="secondary"
                     onClick={onEdit}
                     title="Opens the generator editor with these settings. Back returns to the run."
                 >
                     Open in the generator editor…
-                </button>
+                </Button>
             </p>
             <p>
-                <button type="button" class="b alt" onClick={onLoad} title="Replaces this run with a pasted saved or bot replay.">
+                <Button variant="secondary" onClick={onLoad} title="Replaces this run with a pasted saved or bot replay.">
                     Paste replay…
-                </button>
+                </Button>
             </p>
             <SeedLine state={state} run={run} />
         </Modal>
@@ -226,7 +232,7 @@ function PasteDialog({ title, hint, ariaLabel, placeholder, button, onSubmit, on
     return (
         <Modal title={title} onClose={onClose}>
             <p class="rules">{hint}</p>
-            <textarea
+            <TextArea
                 name="paste"
                 aria-label={ariaLabel}
                 rows={8}
@@ -236,9 +242,9 @@ function PasteDialog({ title, hint, ariaLabel, placeholder, button, onSubmit, on
             />
             {feedback ? <p class={feedback.ok ? 'rules' : 'replaces'}>{feedback.message}</p> : null}
             <p>
-                <button type="button" class="b" onClick={() => setFeedback(onSubmit(text))} disabled={!text.trim()}>
+                <Button onClick={() => setFeedback(onSubmit(text))} disabled={!text.trim()}>
                     {button}
-                </button>
+                </Button>
             </p>
         </Modal>
     )
@@ -304,9 +310,9 @@ export function AboutDialog({ state, onClose }: { state?: GameState | undefined;
 export function LogDialog({ history, onSummary, onClose }: { history: string[]; onSummary: () => void; onClose: () => void }) {
     return (
         <Modal title="Log (newest first)" onClose={onClose}>
-            <button type="button" class="b dlg-primary" onClick={onSummary} title="The figures of this run so far, or of the finished run.">
+            <Button class="dlg-primary" onClick={onSummary} title="The figures of this run so far, or of the finished run.">
                 Run summary
-            </button>
+            </Button>
             <div class="logbox">
                 {history
                     .slice()
@@ -377,9 +383,9 @@ export function SummaryDialog({
             </p>
             {onPlayOn ? (
                 <p>
-                    <button type="button" class="b" title={unrecordedNote(state) ?? undefined} onClick={onPlayOn}>
+                    <Button title={unrecordedNote(state) ?? undefined} onClick={onPlayOn}>
                         Keep playing to turn {continueTarget(state)}
-                    </button>
+                    </Button>
                     {unrecordedNote(state) ? <small class="play-on-note">{unrecordedNote(state)}</small> : null}
                 </p>
             ) : null}
@@ -394,30 +400,21 @@ export function SummaryDialog({
             ) : null}
             <div class="sum-box">
                 <div class="sum-body">
-                    <div class="tabs" role="tablist">
-                        {panels.map((panel) => (
-                            <button
-                                key={panel.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={panel.id === tab}
-                                class={panel.id === tab ? 'on' : ''}
-                                onClick={() => setTab(panel.id)}
-                            >
-                                <Rich text={panel.name} />
-                            </button>
-                        ))}
-                    </div>
+                    <Tabs
+                        tabs={panels.map((panel) => ({ id: panel.id, label: <Rich text={panel.name} /> }))}
+                        selected={tab}
+                        onSelect={setTab}
+                    />
                     <section class={`sum-panel sum-run${tab === 'stats' ? '' : ' off'}`} role="tabpanel">
                         <h3>Run</h3>
                         <dl class="facts">
                             {runFacts(state, moves).map(([label, value]) => (
-                                <div key={label} class="fact">
+                                <Surface key={label} level="box" small class="fact">
                                     <dt>{label}</dt>
                                     <dd>
                                         <Rich text={value} />
                                     </dd>
-                                </div>
+                                </Surface>
                             ))}
                         </dl>
                     </section>
@@ -492,16 +489,16 @@ export function PilesDialog({ state, skin, onClose }: { state: GameState; skin: 
                     <b>Your deck:</b> {d.total} cards
                 </div>
                 <div>
-                    <span class="lab">plain gains</span> <Count cls="g" n={d.gold} sym="●" /> <Count cls="p" n={d.power} sym="⚔" />{' '}
+                    <span class="lab">plain gains</span> <Count cls="p" n={d.power} sym="⚔" /> <Count cls="g" n={d.gold} sym="●" />{' '}
                     <Count cls="h" n={d.hearts} sym="♥" />
                 </div>
                 <div>
-                    <span class="lab">effects</span> <Count cls="g" n={d.fxGold} sym="●" /> <Count cls="p" n={d.fxPower} sym="⚔" />{' '}
+                    <span class="lab">effects</span> <Count cls="p" n={d.fxPower} sym="⚔" /> <Count cls="g" n={d.fxGold} sym="●" />{' '}
                     <Count cls="h" n={d.fxHearts} sym="♥" /> {d.fxOther} other
                 </div>
                 <div>
-                    <span class="lab">types</span> <span class="cnt moss">{d.moss} Moss</span>{' '}
-                    <span class="cnt ember">{d.ember} Ember</span> <span class="cnt tide">{d.tide} Tide</span>{' '}
+                    <span class="lab">types</span> <span class="cnt ember">{d.ember} Ember</span>{' '}
+                    <span class="cnt moss">{d.moss} Moss</span> <span class="cnt tide">{d.tide} Tide</span>{' '}
                     <span class="cnt">{d.plain} Basic</span>
                 </div>
             </div>
@@ -512,14 +509,14 @@ export function PilesDialog({ state, skin, onClose }: { state: GameState; skin: 
                         <h2>
                             {title} · {state[name].length}
                         </h2>
-                        <div class="mini">
+                        <Surface level="box" class="mini">
                             {cards.length === 0 ? <span class="rules">Empty.</span> : null}
                             {cards.map((c) => (
                                 <div key={c.id} class="slot">
                                     <skin.Card view={buildCardView(c, 'pile', 0, state)} />
                                 </div>
                             ))}
-                        </div>
+                        </Surface>
                     </section>
                 )
             })}
@@ -556,7 +553,7 @@ export function SettingsDialog({
             <div class="col">
                 <label>
                     Theme{' '}
-                    <select
+                    <Select
                         name="theme"
                         value={settings.theme}
                         onChange={(e) => onChange({ ...settings, theme: e.currentTarget.value as Settings['theme'] })}
@@ -566,11 +563,11 @@ export function SettingsDialog({
                                 {LABEL[t]}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 <label>
                     Animations{' '}
-                    <select
+                    <Select
                         name="animations"
                         value={settings.anim}
                         onChange={(e) => onChange({ ...settings, anim: e.currentTarget.value as Settings['anim'] })}
@@ -580,25 +577,25 @@ export function SettingsDialog({
                                 {LABEL[t]}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 <label>
                     Card style{' '}
-                    <select name="cardStyle" value={settings.skin} onChange={(e) => onChange({ ...settings, skin: e.currentTarget.value })}>
+                    <Select name="cardStyle" value={settings.skin} onChange={(e) => onChange({ ...settings, skin: e.currentTarget.value })}>
                         {SKINS.map((s) => (
                             <option key={s.id} value={s.id}>
                                 {s.name}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 <p class="rules">Animations are always off when your system asks for reduced motion.</p>
                 <p class="rules">
                     Challenge results{' '}
                     <CopyButton label="Copy results" text={results} title="Copies your results to paste on another device." />{' '}
-                    <button type="button" class="b alt small" onClick={onPasteResults} title="Merges results copied from another device.">
+                    <Button variant="secondary" size="small" onClick={onPasteResults} title="Merges results copied from another device.">
                         Paste results…
-                    </button>
+                    </Button>
                 </p>
             </div>
         </Modal>

@@ -1,0 +1,27 @@
+/* Layout of the dev-only styleguide. The looks come from the components. */
+.styleguide {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px;
+}
+.sg-section {
+    margin-bottom: 20px;
+}
+.sg-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+.sg-name {
+    width: 7em;
+}
+.sg-tile {
+    min-width: 120px;
+    padding: 10px 12px;
+}
+.sg-body {
+    margin: 0;
+    padding: 10px 12px;
+}
