@@ -278,6 +278,34 @@ describe('App results import', () => {
     })
 })
 
+describe('App full screen', () => {
+    const fullscreenButton = (host: HTMLElement) =>
+        [...host.querySelectorAll('label')].find((l) => /full screen/i.test(l.textContent ?? ''))!.querySelector('button')!
+
+    it('is disabled in Settings when the browser has no Fullscreen API', () => {
+        const { host } = mount(4, 'off', 'home')
+        press(host, 'Settings')
+        expect(fullscreenButton(host).disabled).toBe(true)
+    })
+
+    it('asks the page to go full screen when the browser can', () => {
+        const request = vi.fn(() => Promise.resolve())
+        Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true })
+        document.documentElement.requestFullscreen = request
+        try {
+            const { host } = mount(4, 'off', 'home')
+            press(host, 'Settings')
+            const button = fullscreenButton(host)
+            expect(button.disabled).toBe(false)
+            void act(() => button.click())
+            expect(request).toHaveBeenCalledOnce()
+        } finally {
+            Reflect.deleteProperty(document, 'fullscreenEnabled')
+            Reflect.deleteProperty(document.documentElement, 'requestFullscreen')
+        }
+    })
+})
+
 describe('App copy fallback', () => {
     it('shows the text in a box to copy by hand when the browser refuses the clipboard', async () => {
         const { host } = mount(4, 'off', 'home')

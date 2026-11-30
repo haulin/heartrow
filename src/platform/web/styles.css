@@ -45,8 +45,6 @@
     --r-s: 6px;
     --r-m: 10px;
     box-sizing: border-box;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 :root[data-theme='light'] {
     color-scheme: light;
@@ -100,7 +98,6 @@
 }
 /* Screens and compendium tabs differ in length, so the scrollbar comes and goes. Reserving its strip on both sides, on every screen, keeps the content and the backdrop still and centred. */
 html {
-    scroll-padding-top: env(safe-area-inset-top, 0px);
     scrollbar-gutter: stable both-edges;
 }
 body {
@@ -208,6 +205,12 @@ main {
     user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
+}
+/* A touch screen has overlay scrollbars that reserve no strip, so the page needs its own side margin: 12px, the same as above and below. It still fits the 357px game bar, which has less room on a desktop with a classic scrollbar. */
+@media (pointer: coarse) {
+    main {
+        --page-pad-x: var(--page-pad);
+    }
 }
 dialog {
     user-select: text;
@@ -915,7 +918,10 @@ button.btn.dlg-primary {
 /* Wider than the other screens, so the menu has room for pairs on a desktop. */
 main.home {
     max-width: 960px;
-    padding-top: 5vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 .gen h1 {
     font-size: 24px;
@@ -1227,7 +1233,7 @@ button.btn.start {
 }
 /* The logo: the row of the name is tilted and takes the heart colour. */
 .home h1 {
-    font-size: clamp(48px, 10cqw, 104px);
+    font-size: clamp(54px, 15cqw, 156px);
     font-weight: 800;
     font-stretch: 80%;
     letter-spacing: -0.03em;
@@ -1244,12 +1250,12 @@ button.btn.start {
 .home-row {
     display: flex;
     justify-content: center;
-    gap: clamp(6px, 1.2cqw, 10px);
-    margin-top: clamp(8px, 1.4cqw, 14px);
+    gap: clamp(7px, 1.8cqw, 15px);
+    margin-top: clamp(10px, 2.1cqw, 21px);
 }
 .home-row i {
-    width: clamp(26px, 6cqw, 54px);
-    height: clamp(12px, 2.6cqw, 24px);
+    width: clamp(30px, 9cqw, 81px);
+    height: clamp(14px, 3.9cqw, 36px);
     border-radius: 3px;
     background: var(--c);
     transform: var(--slant);
@@ -1271,9 +1277,10 @@ button.btn.start {
 }
 .home .rules {
     max-width: 34em;
-    margin: clamp(12px, 2cqw, 20px) auto clamp(16px, 3cqw, 28px);
+    margin: clamp(12px, 3cqw, 30px) auto clamp(16px, 4.5cqw, 42px);
     text-align: center;
-    font-size: clamp(13px, 2.4cqw, 18px);
+    font-size: clamp(13px, 3.6cqw, 22px);
+    text-wrap: balance;
 }
 /* The menu: Resume (when there is a run) and Standard take the full width, the rest sit in pairs, so the grid is the same with or without a run. Each button has an icon and two slanted bars in its card colour. */
 .menu {
@@ -1492,33 +1499,47 @@ button.btn.cmp-icon {
     position: sticky;
     top: 0;
     z-index: 2;
-    margin: calc(var(--page-pad) * -1) calc(var(--page-pad-x) * -1) 10px;
+    /* The gap under the bar is as tall as the soft edge (--fade), so the content at rest sits just clear of it. */
+    margin: calc(var(--page-pad) * -1) calc(var(--page-pad-x) * -1) var(--fade);
     padding: var(--page-pad) var(--page-pad-x) 8px;
     isolation: isolate;
 }
-/* The two numbers to tune. --head-fade is how much of an item must have passed under the bar's lower edge before it is fully faded, as a share of the item's own height (50% is its vertical centre). --head-fade-opacity is how visible it is then (0 is invisible). */
+/* The number to tune: the height of the soft edge, directly below the bar. */
 main.compendium {
-    --head-fade: 60%;
-    --head-fade-opacity: 0;
+    --fade: 1rem;
 }
 /* Compendium.tsx sets --head-height to the bar's height. Keyboard focus scrolls a control to below the bar, not under it. */
 html:has(.compendium) {
     scroll-padding-top: var(--head-height, 0px);
 }
-/* Each item of the page is opaque until its top edge touches the bar's lower edge, and fades from there to --head-fade-opacity by the time --head-fade of its height has gone under the bar. The page itself keeps scrolling. */
-@keyframes fade-under-head {
+/*
+ * The whole page content is one masked box. --head-cut is the height of its top that has scrolled up past the bar's lower edge: the mask is
+ * transparent above --head-cut and opaque from --head-cut + --fade, so nothing shows under the bar and the content fades in over --fade just below it.
+ * A scroll timeline on the box itself drives --head-cut from -(--fade), where nothing is hidden, to the box's own height. The timeline starts
+ * --fade early (its inset) because the box rests --fade below the bar. The page keeps scrolling.
+ * The name must stay unique: a registered property turns any other value (such as a card's url()) under the same name into its initial value.
+ */
+@property --head-cut {
+    syntax: '<length-percentage>';
+    inherits: false;
+    initial-value: 0px;
+}
+@keyframes cut-under-head {
     from {
-        opacity: 1;
+        --head-cut: calc(var(--fade) * -1);
     }
     to {
-        opacity: var(--head-fade-opacity);
+        --head-cut: calc(100% - var(--fade));
     }
 }
-.compendium [role='tabpanel'] :is(.cmp-box > *, .cmp-grid > :not(.cmp-box), .cmp-row, .cmp-title, .blurb, .sentence, .note) {
-    /* Both ends are filled and keyed, so an item never holds the faded end after it has scrolled back out of the range. */
-    animation: fade-under-head linear both;
-    animation-timeline: view(block var(--head-height, 0px) 0px);
-    animation-range: exit 0% exit var(--head-fade);
+.compendium [role='tabpanel'] {
+    /* Keeps the margins of the first and last child inside the masked box. */
+    display: flow-root;
+    mask-image: linear-gradient(to bottom, transparent var(--head-cut), black calc(var(--head-cut) + var(--fade)));
+    animation: cut-under-head linear both;
+    animation-timeline: view(block calc(var(--head-height, 0px) + var(--fade)) 0px);
+    /* exit-crossing, not exit: for a box taller than the screen, exit starts when its bottom edge passes the bottom of the screen. */
+    animation-range: exit-crossing 0% exit-crossing 100%;
 }
 .cmp-head .tabs {
     margin-bottom: 10px;

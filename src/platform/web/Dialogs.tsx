@@ -8,6 +8,7 @@ import { Tabs } from './components/Tabs'
 import { TitleStrip } from './components/TitleStrip'
 import { Select, TextArea } from './components/Field'
 import { goalOfMode, hasChangedSettings, isFromOtherVersion, runName } from './challenges'
+import { FullscreenButton } from './FullscreenButton'
 import { Glyph } from './Glyph'
 import { Rich } from './Rich'
 import { ANIM_SPEEDS, THEMES } from './settings'
@@ -565,7 +566,7 @@ export function SettingsDialog({
                         ))}
                     </Select>
                 </label>
-                <label>
+                <label title="Always off when your system asks for reduced motion.">
                     Animations{' '}
                     <Select
                         name="animations"
@@ -589,7 +590,9 @@ export function SettingsDialog({
                         ))}
                     </Select>
                 </label>
-                <p class="rules">Animations are always off when your system asks for reduced motion.</p>
+                <label>
+                    Full screen <FullscreenButton />
+                </label>
                 <p class="rules">
                     Challenge results{' '}
                     <CopyButton label="Copy results" text={results} title="Copies your results to paste on another device." />{' '}
