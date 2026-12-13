@@ -26,6 +26,7 @@ const ALLOWED_SELECTORS: Record<string, string> = {
     '.ico.h': 'icon image',
     '.ico.r': 'icon image',
     '.rb': 'badge on a stat',
+    '.stat:is(.h, .g, .p)::after': 'slanted bars on the solid stat boxes (an experiment, like the home menu)',
     '.bar-track': 'chart bar',
     '.bar-fill': 'chart bar',
     '.msg.warn': 'moving stripes on the exile prompt',

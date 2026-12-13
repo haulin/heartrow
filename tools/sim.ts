@@ -59,12 +59,12 @@ function replay(path: string): void {
     console.log(`types: ${d.moss} Moss, ${d.ember} Ember, ${d.tide} Tide, ${d.plain} Basic`)
 }
 
-/** One line per turn end: what was left unspent, and the river the player left behind (cost, gains, effects). */
+/** One line per turn, printed just before the end-turn move: what is left unspent, and the river the player leaves behind (cost, gains, effects). Hearts do not yet include escapes and reaping. */
 function turnLine(state: GameState): string {
     const river = state.row.map(
         (c) => `${c.kind === 'enemy' ? 'E' : 'R'}${c.cost}:${c.gold}G${c.power}P${c.hearts}H${c.fx.length ? `[${c.fx.join(',')}]` : ''}`,
     )
-    return `T${state.turn} end: hearts ${state.hearts}, unspent ${state.gold}G ${state.power}P, hand ${state.hand.length}, river ${river.join(' ')}`
+    return `T${state.turn} before end turn: hearts ${state.hearts}, unspent ${state.gold}G ${state.power}P, hand ${state.hand.length}, river ${river.join(' ')}`
 }
 
 const moveKey = (move: Move): string => JSON.stringify(move)

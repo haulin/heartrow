@@ -1,0 +1,31 @@
+/* TypePip (components/TypePip.tsx): shaped like the cards it counts (19:28 is about their 2:3). It rises 10px above the box's first line: the 6px of padding and 4px beyond the box. */
+.type-pip {
+    position: relative;
+    /* One pixel up from its place in the line, so its bottom sits on the baseline of the text next to it. */
+    top: -1px;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 19px;
+    height: 28px;
+    margin-top: -9px;
+    border: 2px solid color-mix(in srgb, var(--c) var(--pip-off-share), transparent);
+    border-radius: 3px;
+    color: color-mix(in srgb, var(--c) var(--pip-off-share), transparent);
+}
+.type-pip .glyph {
+    width: 17px;
+    height: 17px;
+    /* The symbol is wider than the 15px inside the border; the negative margin makes it count as 15px, so it stays centred and spills 1px on each side. */
+    margin: -1px;
+    vertical-align: top;
+}
+/* Played: solid in the type colour, lightened in the light theme. `--fill` is what the symbol colour is chosen against (`--on`, set with the stat boxes in styles.css), a little see-through so the fill shows in it. */
+.type-pip.on {
+    --fill: color-mix(in srgb, white var(--pip-on-lift), var(--c));
+    border-color: var(--fill);
+    background: var(--fill);
+}
+.type-pip.on .glyph {
+    color: color-mix(in srgb, var(--on) 75%, transparent);
+}

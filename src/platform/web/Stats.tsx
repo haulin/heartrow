@@ -1,13 +1,9 @@
 import type { ComponentChildren } from 'preact'
 import type { GameState } from '../../core'
+import { COLOUR_ORDER } from './displayOrder'
 import { Rich } from './Rich'
 import { Surface, type SurfaceTint } from './components/Surface'
-
-const PIPS = [
-    ['moss', '--moss'],
-    ['ember', '--ember'],
-    ['tide', '--tide'],
-] as const
+import { TypePip, typeStatus } from './components/TypePip'
 
 const reapBadge = (n: number): string => (n === 0 ? '' : n < 4 ? '♥'.repeat(n) : `♥x${n}`)
 
@@ -22,8 +18,9 @@ interface StatProps {
     children: ComponentChildren
 }
 
-const HEART_TINT: SurfaceTint = { color: 'var(--heart)', percent: 22 }
-const RESOURCE_TINT: SurfaceTint = { color: 'currentColor', percent: 20 }
+const HEART_TINT: SurfaceTint = { color: 'var(--stat-heart)', percent: 100 }
+const GOLD_TINT: SurfaceTint = { color: 'var(--stat-gold)', percent: 100 }
+const POWER_TINT: SurfaceTint = { color: 'var(--stat-pow)', percent: 100 }
 
 function Stat({ label, id, cls = '', tint, title, badge, children }: StatProps) {
     return (
@@ -77,7 +74,7 @@ export function Stats({ state: s, onFlush, onPiles }: StatsProps) {
                 label="gold"
                 id="gold"
                 cls="g"
-                tint={RESOURCE_TINT}
+                tint={GOLD_TINT}
                 badge={reapBadge(s.reapGold)}
                 title={
                     s.reapGold
@@ -91,7 +88,7 @@ export function Stats({ state: s, onFlush, onPiles }: StatsProps) {
                 label="power"
                 id="power"
                 cls="p"
-                tint={RESOURCE_TINT}
+                tint={POWER_TINT}
                 badge={reapBadge(s.reapPower)}
                 title={
                     s.reapPower
@@ -124,10 +121,13 @@ export function Stats({ state: s, onFlush, onPiles }: StatsProps) {
                 {s.flushes}
                 <small>flushes</small>
             </Surface>
-            <Stat label="types played" title="Moss, Ember and Tide cards played this turn. Some cards reward playing all three.">
+            <Stat
+                label="types played"
+                title={`${COLOUR_ORDER.map((type) => typeStatus(type, s.typesPlayed.includes(type))).join(', ')} this turn. Some cards reward playing all three.`}
+            >
                 <span class="pips">
-                    {PIPS.map(([t, v]) => (
-                        <span key={t} class="pip" style={{ background: `var(${v})`, opacity: s.typesPlayed.includes(t) ? 1 : 0.2 }} />
+                    {COLOUR_ORDER.map((type) => (
+                        <TypePip key={type} type={type} played={s.typesPlayed.includes(type)} />
                     ))}
                 </span>
             </Stat>

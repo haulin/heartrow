@@ -6,31 +6,70 @@
 @import './components/Dot.css';
 @import './components/Surface.css';
 @import './components/TitleStrip.css';
+@import './components/TypePip.css';
 :root {
     color-scheme: light dark;
-    --bg: #efe9f3;
+    /* How far a control's fill is from its container, as a share of the text colour. */
+    --raised-mix: 9%;
+    /* A list row that is a button (an effect in the compendium) sits at this step: the container colour, so the tags and controls on it are a step darker than the row. */
+    --row-mix: 0%;
+    /* The colour the steps are mixed with: a deep lilac in the light theme, so buttons and strips have a tint and not a grey. */
+    --step-colour: #4b2c80;
+    /* How much of its colour a menu button takes from the panel, and how opaque the page is behind a dialog. */
+    --accent-tint: 27%;
+    /* A game card: how much of its colour the art background and the header take from the card colour, and how much of its colour the type name and the gold numbers keep (the rest is the text colour), and how much white the heart numbers get so they differ from the power numbers. */
+    --art-tint: 22%;
+    --head-tint: 16%;
+    --label-mix: 70%;
+    --heart-lift: 30%;
+    --card-gold: var(--gold);
+    /* A used up or unbuyable card: washed out in light, darkened in dark. A played card starts at the flash and settles into it, so the flash goes the opposite way: light cards dip, dark cards brighten. */
+    --card-off-filter: saturate(0.8) contrast(0.4) brightness(1.5);
+    --card-flash-filter: brightness(0.82);
+    /* Type pips: how much of the type colour the outline of an unplayed pip keeps, and how much white a played one is lightened with. */
+    --pip-off-share: 55%;
+    --pip-on-lift: 15%;
+    /* A stat box that gains or loses brightens for a moment; the light boxes are already pale, so a small step is enough. */
+    --pulse-filter: brightness(1.1);
+    /* The fills of the heart, gold and power boxes: one lightness per theme and a hue each, so they weigh the same side by side. Light fills are pale (dark text), dark fills are deep (light text). */
+    --stat-heart: oklch(0.88 0.09 5);
+    --stat-gold: oklch(0.88 0.13 90);
+    --stat-pow: oklch(0.88 0.1 45);
+    /* The bars on those boxes: the fill's own hue, this much darker (lightness added) and this many times as vivid (chroma times). */
+    --bars-dl: -0.12;
+    --bars-cm: 1.5;
+    --accent-tint-primary: 0%;
+    /* How much of its colour a swatch under the logo keeps; the rest is white. */
+    --swatch-mix: 62%;
+    --menu-base: white;
+    --scrim: 82%;
+    /* Light steps, lightest first: page, container, control. Each step is darker than what it sits on. */
+    --bg: #f3eef8;
     --ink: #241a30;
-    --panel: #f7f5fa;
+    --panel: #e7ddf3;
     --card: #faf6fd;
     --dim: #625571;
-    --moss: #2f8f5b;
-    --ember: #c8452f;
-    --tide: #2f6fc2;
-    --foe: #7a3fa8;
-    --gold: #c08a0c;
-    --heart: #e04a80;
-    --pow: #c2540f;
+    /* The colours are oklch(lightness chroma hue). The hues sit about 70° apart where they must stay distinct (moss 156, tide 235, foe 307). */
+    --moss: oklch(0.581 0.12 155.6);
+    --ember: oklch(0.571 0.171 32);
+    --tide: oklch(0.54 0.105 235);
+    --foe: oklch(0.491 0.165 307.2);
+    --gold: oklch(0.74 0.151 82.5);
+    --heart: oklch(0.631 0.19 2.2);
+    --pow: oklch(0.578 0.158 45.6);
     /*
      * The look rules (docs/design.md, "Look rules") as tokens. Surfaces step up from the page: page, panel (containers), box (an inset in a
      * container, and title strips), raised (buttons and plain rows). Steps replace borders, so nothing has a ring.
      */
-    --on-primary: var(--bg);
-    --on-chosen: var(--bg);
-    /* The solid mode colour (the selected dot, the game's mode button, the chosen goal row) and the page colour on it. */
-    --on-accent-solid: var(--bg);
-    /* Hover and pressed are a white veil over the element's own fill, so every control gets lighter, whatever its fill. */
-    --hover-strength: 10%;
-    /* The primary fill is already near white, so the same veil would barely show. */
+    --on-primary: var(--panel);
+    --on-chosen: var(--panel);
+    /* The solid mode colour (the selected dot, the game's mode button, the chosen goal row) and the container colour on it. */
+    --on-accent-solid: var(--panel);
+    /* Hover and pressed are a veil over the element's own fill, in the direction away from the page. Light: grey colour-burned onto the fill, which darkens it and pushes its colour channels apart, so it gets deeper and not greyer. Dark: a white veil. */
+    --veil-colour: gray;
+    --veil-blend: color-burn;
+    --hover-strength: 20%;
+    /* The primary fill is the strongest step, so the same veil would barely show. */
     --hover-strength-primary: 40%;
     --control-size: 20px;
     --strip-size: 15px;
@@ -56,10 +95,39 @@
     --panel: #3a2b4c;
     --card: #2f2342;
     --dim: #a496b9;
-    --gold: #f0b429;
-    --heart: #ff86ad;
-    --pow: #ec7223;
-    --foe: #b07be0;
+    --gold: oklch(0.804 0.156 82.5);
+    --heart: oklch(0.764 0.152 0.8);
+    --pow: oklch(0.685 0.173 48.1);
+    --tide: oklch(0.6 0.126 235);
+    --foe: oklch(0.676 0.153 307);
+    --on-primary: var(--bg);
+    --on-chosen: var(--bg);
+    --on-accent-solid: var(--bg);
+    --veil-colour: white;
+    --veil-blend: normal;
+    --hover-strength: 10%;
+    --raised-mix: 16%;
+    --step-colour: var(--ink);
+    --accent-tint: 14%;
+    --art-tint: 10%;
+    --head-tint: 18%;
+    --label-mix: 100%;
+    --heart-lift: 0%;
+    --card-gold: var(--gold);
+    --card-off-filter: brightness(0.72) saturate(0.5);
+    --card-flash-filter: brightness(1.35);
+    --pip-off-share: 80%;
+    --pip-on-lift: 0%;
+    --pulse-filter: brightness(1.4);
+    --stat-heart: oklch(0.71 0.19 343);
+    --stat-gold: oklch(0.71 0.15 85);
+    --stat-pow: oklch(0.56 0.16 27);
+    --bars-dl: 0.07;
+    --bars-cm: 0.85;
+    --accent-tint-primary: 14%;
+    --swatch-mix: 100%;
+    --menu-base: var(--panel);
+    --scrim: 62%;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme='light']):not([data-theme='dark']),
@@ -69,20 +137,49 @@
         --panel: #3a2b4c;
         --card: #2f2342;
         --dim: #a496b9;
-        --gold: #f0b429;
-        --heart: #ff86ad;
-        --pow: #ec7223;
-        --foe: #b07be0;
+        --gold: oklch(0.804 0.156 82.5);
+        --heart: oklch(0.764 0.152 0.8);
+        --pow: oklch(0.685 0.173 48.1);
+        --tide: oklch(0.6 0.126 235);
+        --foe: oklch(0.676 0.153 307);
+        --on-primary: var(--bg);
+        --on-chosen: var(--bg);
+        --on-accent-solid: var(--bg);
+        --veil-colour: white;
+        --veil-blend: normal;
+        --hover-strength: 10%;
+        --raised-mix: 16%;
+        --step-colour: var(--ink);
+        --accent-tint: 14%;
+        --art-tint: 10%;
+        --head-tint: 18%;
+        --label-mix: 100%;
+        --heart-lift: 0%;
+        --card-gold: var(--gold);
+        --card-off-filter: brightness(0.72) saturate(0.5);
+        --card-flash-filter: brightness(1.35);
+        --pip-off-share: 80%;
+        --pip-on-lift: 0%;
+        --pulse-filter: brightness(1.4);
+        --stat-heart: oklch(0.71 0.19 343);
+        --stat-gold: oklch(0.71 0.15 85);
+        --stat-pow: oklch(0.56 0.16 27);
+        --bars-dl: 0.07;
+        --bars-cm: 0.85;
+        --accent-tint-primary: 14%;
+        --swatch-mix: 100%;
+        --menu-base: var(--panel);
+        --scrim: 62%;
     }
 }
-
 /*
  * The surface steps are derived from --panel, the one colour of every container (dialog, game header, stat tile, box, row): changing it is one line per theme.
  * A primary button is the text colour as a fill, a step below white so its hover can lighten. A selected choice is a light step of the neutral scale.
  */
 :root {
-    --raised: color-mix(in srgb, var(--ink) 16%, var(--panel));
-    --box: color-mix(in srgb, var(--ink) 8%, var(--panel));
+    --raised: color-mix(in srgb, var(--step-colour) var(--raised-mix), var(--panel));
+    --row: color-mix(in srgb, var(--step-colour) var(--row-mix), var(--panel));
+    --box: color-mix(in srgb, var(--step-colour) 8%, var(--panel));
     --primary: color-mix(in srgb, var(--ink) 86%, var(--panel));
     --chosen: color-mix(in srgb, var(--ink) 72%, var(--panel));
     --field: var(--raised);
@@ -212,6 +309,19 @@ main {
         --page-pad-x: var(--page-pad);
     }
 }
+/* main.tsx removes the class when the font is ready, and the screen fades in. The backdrop is not inside main, so it shows meanwhile. */
+main {
+    transition: opacity 0.3s ease;
+}
+html.fonts-loading main {
+    opacity: 0;
+    visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+    main {
+        transition: none;
+    }
+}
 dialog {
     user-select: text;
 }
@@ -309,6 +419,33 @@ button.stat {
     color: var(--dim);
 }
 /*
+ * The main resource boxes are solid in their resource colour, and their text is light or dark, whichever reads better on that fill
+ * (the lightness of the fill decides). The first colour is for browsers without relative colours.
+ */
+:is(.stat:is(.h, .g, .p), .type-pip.on) {
+    /* The text colour for this fill, also read by the type pips to tint their symbol. */
+    --on: oklch(from var(--fill) calc(0.2 + clamp(0, (0.72 - l) * 1000, 1) * 0.77) 0 0);
+    color: var(--on-accent-solid);
+    color: var(--on);
+}
+/* The home menu's slanted bars, in the box's own text colour at a low share, behind the text. The layer is the whole box and the picture is pushed 10px out of its right edge inside it, so the box clips the bars (its rounded corners too) and nothing needs overflow: hidden, which would cut off the reap badge. */
+.stat:is(.h, .g, .p) {
+    isolation: isolate;
+}
+.stat:is(.h, .g, .p)::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: oklch(from var(--fill) calc(l + var(--bars-dl)) calc(c * var(--bars-cm)) h);
+    mask: url('./decor/bars.svg') calc(100% + 7px) center / auto 100% no-repeat;
+}
+.stat:is(.h, .g, .p) :is(small, .den) {
+    color: inherit;
+    opacity: 0.8;
+}
+/*
  * Symbol icons. The real character stays in the page as transparent text (so it copies as text and the layout has a 1em box),
  * and the icon is the background. The text is narrower than the icon, so its selection highlight is hidden.
  */
@@ -349,12 +486,6 @@ button.stat {
     display: flex;
     gap: 3px;
 }
-.pip {
-    display: inline-block;
-    width: 14px;
-    height: 19px;
-    border-radius: 3px;
-}
 .rb {
     position: absolute;
     left: 50%;
@@ -365,7 +496,7 @@ button.stat {
     white-space: nowrap;
     padding: 1px 4px;
     border-radius: 8px;
-    background: color-mix(in srgb, var(--heart) 30%, var(--bg));
+    background: color-mix(in srgb, var(--heart) 18%, var(--menu-base));
     color: var(--ink);
     font-weight: 600;
 }
@@ -635,16 +766,18 @@ button.btn.hold {
  */
 :is(button:not(.card), select, textarea, input, .dot, .msg) {
     --hover-own: var(--hover-strength);
-    --hover-veil: color-mix(in srgb, #fff var(--hover-own), transparent);
-    --press-veil: color-mix(in srgb, #fff calc(var(--hover-own) * 2), transparent);
+    --hover-veil: color-mix(in srgb, var(--veil-colour) var(--hover-own), transparent);
+    --press-veil: color-mix(in srgb, var(--veil-colour) calc(var(--hover-own) * 2), transparent);
 }
 @media (hover: hover) {
     :is(button:not(.card), select, textarea, input, .dot, .msg):hover:not(:disabled) {
         background-image: linear-gradient(var(--hover-veil), var(--hover-veil)) !important;
+        background-blend-mode: var(--veil-blend);
     }
 }
 :is(button:not(.card), select, textarea, input, .dot, .msg):active:not(:disabled) {
     background-image: linear-gradient(var(--press-veil), var(--press-veil)) !important;
+    background-blend-mode: var(--veil-blend);
 }
 button.btn.swap {
     display: inline-grid;
@@ -1039,6 +1172,8 @@ main.home {
     isolation: isolate;
     overflow: hidden;
     text-align: center;
+    /* The same clean base and colour share as the home menu buttons, so the cards are not dusty. */
+    --fill: color-mix(in srgb, var(--accent) var(--accent-tint), var(--menu-base));
 }
 /*
  * Two clusters of overlapping shapes sit in the top right and bottom left corners and run over the edge, so the text between them stays clear.
@@ -1257,7 +1392,7 @@ button.btn.start {
     width: clamp(30px, 9cqw, 81px);
     height: clamp(14px, 3.9cqw, 36px);
     border-radius: 3px;
-    background: var(--c);
+    background: color-mix(in srgb, var(--c) var(--swatch-mix), white);
     transform: var(--slant);
 }
 .home-row .dim {
@@ -1562,7 +1697,7 @@ button.cmp-row {
     font: inherit;
     text-align: left;
     color: var(--ink);
-    background: var(--raised);
+    background: var(--row);
     border: 0;
     border-radius: var(--r-s);
     cursor: pointer;
@@ -1581,13 +1716,13 @@ button.cmp-row {
     transform: var(--slant);
 }
 .cmp-leans .moss {
-    background: color-mix(in srgb, var(--moss) 55%, var(--raised));
+    background: color-mix(in srgb, var(--moss) 55%, var(--row));
 }
 .cmp-leans .ember {
-    background: color-mix(in srgb, var(--ember) 55%, var(--raised));
+    background: color-mix(in srgb, var(--ember) 55%, var(--row));
 }
 .cmp-leans .tide {
-    background: color-mix(in srgb, var(--tide) 55%, var(--raised));
+    background: color-mix(in srgb, var(--tide) 55%, var(--row));
 }
 .cmp-row-head {
     display: flex;

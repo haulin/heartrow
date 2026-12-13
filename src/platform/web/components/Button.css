@@ -14,8 +14,10 @@ button.btn.btn-secondary {
     background: var(--raised);
     color: var(--ink);
 }
-/* No fill: the button sits on a strip that is already a fill step. The hover veil still shows over the strip. */
+/* No fill: the button sits on a strip that is already a fill step. The hover veil still shows over the strip. With no fill under it a blend mode has nothing to work on, so the veil is the step colour laid on normally. */
 button.btn.btn-ghost {
+    --veil-blend: normal;
+    --veil-colour: var(--step-colour);
     background: transparent;
     color: var(--ink);
 }
@@ -63,12 +65,12 @@ button.btn:is(.btn-menu, .btn-menuPrimary) {
     transition: padding-left 0.15s ease;
     font-size: clamp(15px, 2.8cqw, 22px);
     text-align: left;
-    /* The same tint as a coloured box of the compendium (14% of the colour in the panel). */
-    background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+    /* The colour in a base, by the theme's own share (--accent-tint): a clean base keeps the colour from going dusty. */
+    background: color-mix(in srgb, var(--accent) var(--accent-tint), var(--menu-base));
     color: var(--ink);
 }
 button.btn.btn-menuPrimary {
-    background: color-mix(in srgb, var(--accent) 14%, var(--primary));
+    background: color-mix(in srgb, var(--accent) var(--accent-tint-primary), var(--primary));
     color: var(--on-primary);
 }
 button.btn:is(.btn-menu, .btn-menuPrimary) .glyph {

@@ -13,8 +13,12 @@
 .surface-raised {
     background: var(--raised);
 }
+/* A tinted container is its own surface: the steps inside it (tags, buttons, strips) are taken from its colour, not from the plain panel, so they keep their usual distance from what they sit on. */
 .surface-tinted {
-    background: color-mix(in srgb, var(--tint) var(--tint-percent), var(--panel));
+    --fill: color-mix(in srgb, var(--tint) var(--tint-percent), var(--panel));
+    --raised: color-mix(in srgb, var(--step-colour) var(--raised-mix), var(--fill));
+    --box: color-mix(in srgb, var(--step-colour) 8%, var(--fill));
+    background: var(--fill);
 }
 dialog.surface {
     color: var(--ink);
@@ -22,5 +26,5 @@ dialog.surface {
     padding: 0;
 }
 dialog.surface::backdrop {
-    background: color-mix(in srgb, var(--bg) 62%, transparent);
+    background: color-mix(in srgb, var(--bg) var(--scrim), transparent);
 }

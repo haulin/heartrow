@@ -313,8 +313,8 @@ const KEYFRAMES: Record<'flash' | 'inflate' | 'leave' | 'shrink' | 'enter' | 'de
     shake: [{ translate: '0 0' }, { translate: '-5px 0', offset: 0.25 }, { translate: '5px 0', offset: 0.75 }, { translate: '0 0' }],
     // Only the start is given (offset 0): the animation ends at the element's resting style, so there is one easing curve.
     // A lone keyframe without an offset would be the end keyframe, which plays the wrong way round.
-    flash: [{ offset: 0, boxShadow: '0 0 10px 2px color-mix(in srgb, var(--gold) 55%, transparent)', filter: 'brightness(1.35)' }],
-    pulse: [{ offset: 0, transform: 'scale(1.15)', filter: 'brightness(1.4)' }],
+    flash: [{ offset: 0, boxShadow: '0 0 10px 2px color-mix(in srgb, var(--gold) 55%, transparent)', filter: 'var(--card-flash-filter)' }],
+    pulse: [{ offset: 0, transform: 'scale(1.15)', filter: 'var(--pulse-filter)' }],
     inflate: [
         { transform: 'scale(1)', opacity: 1 },
         { transform: 'scale(1.25)', opacity: 0 },

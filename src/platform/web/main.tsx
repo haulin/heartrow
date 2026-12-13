@@ -37,6 +37,15 @@ if (import.meta.env.DEV) {
     })
 }
 
+const FONT_WAIT_MS = 1500
+
+/** The font is a file of its own. The page is drawn at once, with its backdrop, and the screen content stays hidden (see `fonts-loading` in styles.css) until the font is ready, so it never shows in a fallback font and never jumps. A slow or failed load hides the content for no longer than FONT_WAIT_MS. */
+function fontReady(): Promise<unknown> {
+    const load = document.fonts?.load('800 1em "Bricolage Grotesque Variable"', 'Heartrow') ?? Promise.resolve()
+    const giveUp = new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS))
+    return Promise.race([load, giveUp]).catch(() => undefined)
+}
+
 const root = document.getElementById('app')
 if (root && import.meta.env.DEV && window.location.hash === '#styleguide') {
     // Dev only: a page that shows every component, for looking at the look in one place.
@@ -48,4 +57,5 @@ if (root && import.meta.env.DEV && window.location.hash === '#styleguide') {
         </ErrorBoundary>,
         root,
     )
+    void fontReady().then(() => document.documentElement.classList.remove('fonts-loading'))
 }

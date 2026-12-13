@@ -59,13 +59,20 @@ div.card {
     padding: calc(3 * var(--u)) calc(6 * var(--u));
     font-weight: 800;
     font-size: 1.2em;
-    background: color-mix(in srgb, var(--c) 18%, var(--card));
+    background: color-mix(in srgb, var(--c) var(--head-tint), var(--card));
 }
 .card .top em {
     font-style: normal;
-    color: var(--c);
+    color: color-mix(in srgb, var(--c) var(--label-mix), var(--ink));
     font-weight: 600;
     font-size: 1em;
+}
+/* Not the icons: their symbol is transparent text over the picture. */
+.card .g:not(.ico) {
+    color: var(--card-gold);
+}
+.card .h:not(.ico) {
+    color: color-mix(in srgb, white var(--heart-lift), var(--heart));
 }
 .card svg.art {
     position: absolute;
@@ -73,7 +80,7 @@ div.card {
     height: 100%;
     width: 100%;
     display: block;
-    background: color-mix(in srgb, var(--c) 10%, var(--card));
+    background: color-mix(in srgb, var(--c) var(--art-tint), var(--card));
     pointer-events: none;
 }
 /*
@@ -133,7 +140,7 @@ html[data-away] .card svg.art > g {
 /* A card that is used up (played) or cannot be bought looks the same: the card dimmed, never see-through. */
 .card.played,
 .card.no {
-    filter: brightness(0.72) saturate(0.5);
+    filter: var(--card-off-filter);
 }
 .card[data-rejected] {
     outline: 3px solid var(--ember);
